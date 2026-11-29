@@ -6,6 +6,7 @@ describe('Carrusel', () => {
   let fixture: ComponentFixture<Carrusel>;
 
   beforeEach(async () => {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: true, media: '', onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) });
     await TestBed.configureTestingModule({
       imports: [Carrusel],
     }).compileComponents();

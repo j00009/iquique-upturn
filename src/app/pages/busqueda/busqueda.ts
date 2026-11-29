@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { Permisos } from '../../services/permisos';
 import { Antecedentes } from '../../models/antecedentes';
+import { patenteValidator } from '../../utils/validators';
 
 @Component({
   selector: 'app-busqueda',
@@ -18,7 +19,7 @@ export class Busqueda {
   form = new FormGroup({
     patente: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/^(?:[A-Za-z]{4}\d{2}|[A-Za-z]{2}\d{4})$/)],
+      validators: [Validators.required, patenteValidator],
     }),
   });
 

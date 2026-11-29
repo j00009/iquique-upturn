@@ -1,33 +1,61 @@
 <section class="pagina">
-  @if (pago; as p) {
+  @if (comprobanteApi(); as p) {
     <article class="comprobante">
       <header class="comprobante__cabecera">
         <p class="comprobante__municipio">{{ p.municipalidad }}</p>
         <h1>Comprobante de pago</h1>
-        <p>Permiso de circulación</p>
+        <p>Permiso de circulación · período {{ p.periodo }}</p>
       </header>
-
+      <dl>
+        <div><dt>Folio</dt><dd>{{ p.folio }}</dd></div>
+        <div><dt>Fecha</dt><dd>{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+        <div><dt>Cliente</dt><dd>{{ p.cliente.nombre }} · RUT {{ p.cliente.rut }}</dd></div>
+        <div><dt>Modalidad</dt><dd>{{ p.modalidad === 'DOS_CUOTAS' ? 'Dos cuotas' : 'Pago total' }}</dd></div>
+        @if (p.cuota; as cuota) { <div><dt>Cuota pagada</dt><dd>{{ cuota.numero }} de {{ cuota.total }}</dd></div> }
+      </dl>
+      <h2>Vehículos</h2>
+      @for (v of p.vehiculos; track v.patente) {
+        <section class="vehicle-card">
+          <h3>{{ v.patente }} · {{ v.tipo }} · período {{ v.periodo }}</h3>
+          <dl>
+            <div><dt>Valor base</dt><dd>{{ v.valorBaseCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div>
+            @for (cargo of v.cargos; track cargo.descripcion) { <div><dt>Cargo: {{ cargo.descripcion }}</dt><dd>+ {{ cargo.montoCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div> }
+            @for (descuento of v.descuentos; track descuento.descripcion) { <div><dt>Descuento: {{ descuento.descripcion }}</dt><dd>− {{ descuento.montoCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div> }
+            <div><dt>Total vehículo</dt><dd>{{ v.totalCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div>
+          </dl>
+        </section>
+      }
+      <dl class="comprobante__totales">
+        <div><dt>Total de la compra</dt><dd>{{ p.totalCompraCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div>
+        <div><dt>Monto de este pago</dt><dd>{{ p.montoPagadoCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div>
+        <div><dt>Pagado acumulado</dt><dd>{{ p.montoPagadoAcumuladoCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div>
+        <div><dt>Saldo</dt><dd>{{ p.saldoCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div>
+      </dl>
+      @if (p.cuotasPendientes.length) {
+        <h2>Cuotas pendientes</h2>
+        <ul>@for (cuota of p.cuotasPendientes; track cuota.numero) { <li>Cuota {{ cuota.numero }}: {{ cuota.montoCLP | currency: 'CLP' : 'symbol' : '1.0-0' }}</li> }</ul>
+      } @else if (p.cuota) { <p>No quedan cuotas pendientes.</p> }
+    </article>
+    <div class="acciones no-imprimir">
+      <button type="button" class="boton" [disabled]="descargando()" (click)="descargar()">{{ descargando() ? 'Descargando…' : 'Descargar PDF' }}</button>
+      <button type="button" class="boton boton--secundario" (click)="imprimir()">Imprimir comprobante</button>
+      <a class="boton boton--secundario" routerLink="/clientes">Volver a clientes</a>
+    </div>
+  } @else if (pagoLocal(); as p) {
+    <article class="comprobante">
+      <header class="comprobante__cabecera"><p class="comprobante__municipio">{{ p.municipalidad }}</p><h1>Comprobante de pago</h1><p>Permiso de circulación</p></header>
       <dl>
         <div><dt>N° de comprobante</dt><dd>{{ p.id }}</dd></div>
         <div><dt>Fecha</dt><dd>{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
         <div><dt>Patente</dt><dd>{{ p.patente }}</dd></div>
-        <div><dt>Municipalidad</dt><dd>{{ p.municipalidad }}</dd></div>
         <div><dt>Monto pagado</dt><dd>{{ p.monto | currency: 'CLP' : 'symbol' : '1.0-0' }}</dd></div>
-        <div><dt>Estado</dt><dd><span [class]="'estado estado--' + p.estado">{{ p.estado }}</span></dd></div>
+        <div><dt>Estado</dt><dd>{{ p.estado }}</dd></div>
       </dl>
-
-      <p class="comprobante__nota">Documento simulado con fines académicos, sin validez tributaria.</p>
+      <p class="comprobante__nota">Comprobante del flujo de demostración de la Evaluación 2.</p>
     </article>
-
-    <div class="acciones no-imprimir">
-      <button type="button" class="boton" (click)="imprimir()">Imprimir comprobante</button>
-      <a class="boton boton--secundario" routerLink="/historial">Ver historial</a>
-      <a class="boton boton--secundario" routerLink="/busqueda">Nueva consulta</a>
-    </div>
-  } @else {
+    <div class="acciones no-imprimir"><button type="button" class="boton" (click)="imprimir()">Imprimir comprobante</button><a class="boton boton--secundario" routerLink="/historial">Ver historial</a><a class="boton boton--secundario" routerLink="/busqueda">Nueva consulta</a></div>
+  } @else if (!cargando()) {
     <p class="aviso aviso--error" role="alert">No encontramos el comprobante <strong>{{ pagoId }}</strong>.</p>
-    <div class="acciones">
-      <a class="boton" routerLink="/historial">Ir al historial</a>
-    </div>
+    <div class="acciones"><a class="boton" routerLink="/historial">Ir al historial</a><a class="boton boton--secundario" routerLink="/clientes">Volver a clientes</a></div>
   }
 </section>

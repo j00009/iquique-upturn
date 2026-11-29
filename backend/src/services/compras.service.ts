@@ -136,6 +136,8 @@ export class ComprasService {
             idempotencyKey,
             detalles: { create: cotizacion.vehiculos.map((row) => ({
               vehiculoId: row.vehiculoId,
+              patente: row.patente,
+              tipo: row.tipo,
               periodo: cotizacion.periodo,
               valorBaseCLP: row.valorBaseCLP,
               totalCargosCLP: row.totalCargosCLP,
@@ -186,6 +188,17 @@ export class ComprasService {
     await this.validarAccesoCliente(this.db, compra.clienteId, user);
     this.logs.info('compras.obtener', user.id);
     return this.serializarCompra(compra);
+  }
+
+  async listarComprasCliente(clienteId: number, user: UsuarioAutenticado) {
+    await this.validarAccesoCliente(this.db, clienteId, user);
+    const compras = await this.db.compra.findMany({
+      where: { clienteId },
+      include: compraInclude,
+      orderBy: [{ creadaEn: 'desc' }, { id: 'desc' }],
+    });
+    this.logs.info('compras.listar_cliente', user.id);
+    return compras.map((compra) => this.serializarCompra(compra));
   }
 
   private async validarAccesoCliente(db: PrismaClient | Prisma.TransactionClient, clienteId: number, user: UsuarioAutenticado): Promise<{ id: number; municipalidadId: number }> {
@@ -239,8 +252,8 @@ export class ComprasService {
       creadaEn: compra.creadaEn,
       vehiculos: compra.detalles.map((d) => ({
         vehiculoId: d.vehiculoId,
-        patente: d.vehiculo.patente,
-        tipo: d.vehiculo.tipo,
+        patente: d.patente,
+        tipo: d.tipo,
         marca: d.vehiculo.marca,
         modelo: d.vehiculo.modelo,
         anio: d.vehiculo.anio,

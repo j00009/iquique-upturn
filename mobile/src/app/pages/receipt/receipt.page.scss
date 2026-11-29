@@ -1,0 +1,9 @@
+.receipt-head { text-align: center; }
+.receipt-head h1 { margin: .25rem 0; font-size: 1.35rem; }
+.eyebrow { color: var(--ion-color-primary); font-size: .8rem; font-weight: 800; text-transform: uppercase; }
+h2 { margin: 1.2rem .5rem .6rem; font-size: 1.05rem; }
+.totals { display: grid; gap: .75rem; }
+.totals div { display: flex; justify-content: space-between; gap: 1rem; }
+.totals span { color: #627482; }
+.totals strong { text-align: right; font-variant-numeric: tabular-nums; }
+ion-note { max-width: 45%; text-align: right; }

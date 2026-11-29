@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { correoValidator } from '../../utils/validators';
 
 @Component({
   selector: 'app-contacto-form',
@@ -10,7 +11,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 export class ContactoForm {
   contactForm = new FormGroup({
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3)] }),
-    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, correoValidator] }),
     asunto: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     mensaje: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10)] }),
   });

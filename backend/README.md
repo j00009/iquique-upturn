@@ -44,6 +44,7 @@ Los siguientes endpoints requieren `Authorization: Bearer <token>`:
 - `GET /clientes?q=&page=1&limit=10`: búsqueda parcial en RUT, nombre e ID; `limit` máximo 50. RUT se guarda canónicamente como `12345678-5`, pero la consulta acepta las formas `12.345.678-5`, `12345678-5` y `123456785`.
 - `GET /clientes/:id`: ficha, municipalidad y cantidad de vehículos.
 - `GET /clientes/:id/vehiculos?periodo=2026`: vehículos y estado del permiso calculado desde compra/cuotas.
+- `GET /clientes/:id/compras`: compras del cliente con totales, saldo, cuotas y detalle histórico; respeta el alcance del rol.
 - `GET/POST /tarifas`, `PUT /tarifas/:id`, `PATCH /tarifas/:id/estado`: mantenedor de tarifas.
 - `GET/POST /cargos`, `PUT /cargos/:id`, `PATCH /cargos/:id/estado`: mantenedor de cargos; desactivar usa `activo:false`.
 - `POST /tarifas/calcular`: vista previa sin persistencia; valida elegibilidad y devuelve desglose/total.

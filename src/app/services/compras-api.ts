@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { CompraApi, CotizacionApi, ModalidadPago } from '../models/compras';
+import { CompraApi, CotizacionApi, ModalidadPago, PagoApi } from '../models/compras';
 
 @Injectable({ providedIn: 'root' })
 export class ComprasApiService {
@@ -19,5 +19,10 @@ export class ComprasApiService {
 
   obtenerCompra(id: number) {
     return this.http.get<CompraApi>(`${this.base}/compras/${id}`);
+  }
+
+  pagarCuota(compraId: number, numero: number, montoCLP: number, idempotencyKey: string) {
+    const headers = new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
+    return this.http.post<PagoApi>(`${this.base}/compras/${compraId}/cuotas/${numero}/pagar`, { montoCLP }, { headers });
   }
 }

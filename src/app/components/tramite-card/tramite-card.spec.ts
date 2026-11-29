@@ -11,6 +11,7 @@ describe('TramiteCard', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(TramiteCard);
+    fixture.componentRef.setInput('tramite', { id: '1', color: 'blue', icono: '', badgeTexto: '', badgeClase: 'blue-badge', titulo: 'Trámite', descripcion: '', infoIcono: '', infoTexto: '', infoDestacada: false, botonTexto: 'Abrir', botonOscuro: false });
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

@@ -131,7 +131,7 @@ async function main(): Promise<void> {
       totalCLP: 120_000,
       montoPagadoCLP: 120_000,
       creadaPorId: admin.id,
-      detalles: { create: { vehiculoId: vehiculoPagado.id, periodo, valorBaseCLP: 120_000, totalCargosCLP: 0, totalDescuentosCLP: 0, totalCLP: 120_000 } },
+      detalles: { create: { vehiculoId: vehiculoPagado.id, patente: vehiculoPagado.patente, tipo: vehiculoPagado.tipo, periodo, valorBaseCLP: 120_000, totalCargosCLP: 0, totalDescuentosCLP: 0, totalCLP: 120_000 } },
       cuotas: {
         create: [
           { numero: 1, montoCLP: 60_000, estado: EstadoCuota.PAGADA, fechaPago: new Date() },
@@ -151,7 +151,7 @@ async function main(): Promise<void> {
       totalCLP: 100_001,
       montoPagadoCLP: 50_000,
       creadaPorId: funcionario.id,
-      detalles: { create: { vehiculoId: vehiculoParcial.id, periodo, valorBaseCLP: 100_001, totalCargosCLP: 0, totalDescuentosCLP: 0, totalCLP: 100_001 } },
+      detalles: { create: { vehiculoId: vehiculoParcial.id, patente: vehiculoParcial.patente, tipo: vehiculoParcial.tipo, periodo, valorBaseCLP: 100_001, totalCargosCLP: 0, totalDescuentosCLP: 0, totalCLP: 100_001 } },
       cuotas: {
         create: [
           { numero: 1, montoCLP: 50_000, estado: EstadoCuota.PAGADA, fechaPago: new Date() },

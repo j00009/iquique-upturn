@@ -29,6 +29,12 @@ export class ComprasController {
     res.json(await this.service.obtenerCompra(parsed.data.id, this.user(req)));
   };
 
+  listarCliente = async (req: Request, res: Response) => {
+    const parsed = compraIdSchema.safeParse({ id: req.params.id });
+    if (!parsed.success) throw new AppError(400, 'El identificador del cliente no es válido.', parsed.error.issues);
+    res.json(await this.service.listarComprasCliente(parsed.data.id, this.user(req)));
+  };
+
   private user(req: Request): UsuarioAutenticado {
     if (!req.usuario) throw new AppError(401, 'Se requiere autenticación.');
     return req.usuario;

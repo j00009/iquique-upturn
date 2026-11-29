@@ -33,7 +33,12 @@ export class ClienteDetallePage {
   }
   private cargarVehiculos(): void {
     this.api.vehiculos(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (vehiculos) => { this.vehiculos.set(vehiculos); this.cargado.set(true); },
+      next: (vehiculos) => {
+        this.vehiculos.set(vehiculos);
+        const noElegibles = vehiculos.filter((vehiculo) => !this.puedeSeleccionar(vehiculo)).length;
+        if (noElegibles) this.alerts.warning(`${noElegibles} vehículo(s) no elegible(s) para este período. Revisa el motivo indicado en la ficha.`);
+        this.cargado.set(true);
+      },
       error: () => this.cargado.set(true),
     });
   }
@@ -56,11 +61,11 @@ export class ClienteDetallePage {
     this.cotizando.set(true);
     this.logs.info('cotizaciones.crear');
     this.comprasApi.cotizar(this.id, ids, new Date().getFullYear()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (cotizacion) => void this.router.navigate(['/cotizacion', cotizacion.id], { state: { cotizacion } }),
-      error: (error: {status?: number}) => {
-        this.cotizando.set(false);
-        if (error.status === 409 || error.status === 422) this.alerts.error('No se pudo crear la cotización. Revisa los vehículos seleccionados.');
+      next: (cotizacion) => {
+        this.alerts.success('Cotización calculada con los valores vigentes de la API.');
+        void this.router.navigate(['/cotizacion', cotizacion.id], { state: { cotizacion } });
       },
+      error: () => this.cotizando.set(false),
     });
   }
   cerrarSesion(): void { this.auth.cerrarSesion(); }

@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ComprasApiService } from '../../services/compras-api';
@@ -9,7 +10,7 @@ import { LogService } from '../../services/log';
 
 @Component({
   selector: 'app-cotizacion', standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ReactiveFormsModule],
   templateUrl: './cotizacion.html', styleUrl: './cotizacion.css'
 })
 export class CotizacionPage {
@@ -22,7 +23,7 @@ export class CotizacionPage {
   readonly loading = inject(LoadingService);
 
   readonly cotizacion = signal<CotizacionApi | null>(this.router.getCurrentNavigation()?.extras.state?.['cotizacion'] ?? null);
-  readonly modalidad = signal<ModalidadPago>('TOTAL');
+  readonly form = new FormGroup({ modalidad: new FormControl<ModalidadPago>('TOTAL', { nonNullable: true }) });
   readonly faltan = signal('');
   readonly vencida = signal(false);
   readonly confirmando = signal(false);
@@ -41,7 +42,7 @@ export class CotizacionPage {
     this.destroyRef.onDestroy(() => { if (this.timer) clearInterval(this.timer); });
   }
 
-  seleccionarModalidad(modalidad: ModalidadPago): void { this.modalidad.set(modalidad); }
+  modalidad(): ModalidadPago { return this.form.controls.modalidad.value; }
   primeraCuota(): number { return this.modalidad() === 'DOS_CUOTAS' ? Math.floor((this.cotizacion()?.totalCLP ?? 0) / 2) : this.cotizacion()?.totalCLP ?? 0; }
   segundaCuota(): number { const total = this.cotizacion()?.totalCLP ?? 0; return this.modalidad() === 'DOS_CUOTAS' ? total - Math.floor(total / 2) : 0; }
 
@@ -50,8 +51,11 @@ export class CotizacionPage {
     if (!cotizacion || this.confirmando() || this.vencida()) return;
     this.confirmando.set(true);
     this.logs.info('compras.confirmar');
-    this.api.comprar(cotizacion.id, this.modalidad(), this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (compra) => void this.router.navigate(['/compras', compra.id]),
+    this.api.comprar(cotizacion.id, this.form.controls.modalidad.value, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (compra) => {
+        this.alerts.success('La compra se registró correctamente.');
+        void this.router.navigate(['/compras', compra.id]);
+      },
       error: () => {
         this.confirmando.set(false);
       },

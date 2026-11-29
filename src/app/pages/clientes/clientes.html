@@ -27,7 +27,7 @@
           <div>
             <h2>{{ cliente.nombre }}</h2>
             <p><span class="field-label">RUT</span> {{ cliente.rut }}</p>
-            <p><span class="field-label">Municipalidad</span> {{ cliente.municipalidad.nombre }}</p>
+            <p><span class="field-label">Municipalidad</span> {{ cliente.municipalidad }}</p>
             <p><span class="field-label">Vehículos</span> {{ cliente.cantidadVehiculos }}</p>
           </div>
           <a class="boton boton--secundario" [routerLink]="['/clientes', cliente.id]">Ver ficha</a>

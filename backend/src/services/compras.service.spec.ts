@@ -54,6 +54,25 @@ function setup(options: { quote?: ReturnType<typeof quote>; validator?: jest.Moc
 }
 
 describe('ComprasService', () => {
+  test('lista las compras del cliente autenticado', async () => {
+    const { db, service } = setup();
+    db.compra.findMany = jest.fn().mockResolvedValue([]);
+
+    const result = await service.listarComprasCliente(1, user);
+
+    expect(result).toEqual([]);
+    expect(db.compra.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { clienteId: 1 } }));
+  });
+
+  test('impide al cliente consultar las compras de otro cliente', async () => {
+    const { db, service } = setup();
+    db.cliente.findUnique.mockResolvedValue({ id: 2, municipalidadId: 1 });
+    db.compra.findMany = jest.fn();
+
+    await expect(service.listarComprasCliente(2, user)).rejects.toMatchObject({ codigo: 403 });
+    expect(db.compra.findMany).not.toHaveBeenCalled();
+  });
+
   test('cotiza dos vehículos y conserva la suma exacta', async () => {
     const { db, service, valores } = setup();
     db.vehiculo.findMany.mockResolvedValue([

@@ -54,6 +54,10 @@ Authorization: Bearer {{loginAdmin.response.body.token}}
 GET {{baseUrl}}/clientes/{{clienteId}}/vehiculos?periodo=2026
 Authorization: Bearer {{loginAdmin.response.body.token}}
 
+### Compras del cliente autenticado (CLIENTE)
+GET {{baseUrl}}/clientes/{{clienteId}}/compras
+Authorization: Bearer {{loginCliente.response.body.token}}
+
 ### El CLIENTE ve su ficha
 GET {{baseUrl}}/clientes/{{clienteId}}
 Authorization: Bearer {{loginCliente.response.body.token}}

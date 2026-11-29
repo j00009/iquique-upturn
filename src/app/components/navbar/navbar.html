@@ -14,6 +14,8 @@
       <li><a routerLink="/" fragment="noticias-titulo" (click)="cerrar()">Noticias</a></li>
       <li><a routerLink="/" fragment="contacto-titulo" (click)="cerrar()">Atención al vecino</a></li>
       <li><a routerLink="/historial" routerLinkActive="activo" ariaCurrentWhenActive="page" (click)="cerrar()">Mis pagos</a></li>
+      <li><a routerLink="/clientes" routerLinkActive="activo" ariaCurrentWhenActive="page" (click)="cerrar()">Portal de clientes</a></li>
+      @if (!auth.autenticado()) { <li><a routerLink="/login" (click)="cerrar()">Iniciar sesión</a></li> }
       <li class="navbar__cta"><a class="navbar__portal" routerLink="/busqueda" (click)="cerrar()">Pagar permiso</a></li>
     </ul>
   </nav>

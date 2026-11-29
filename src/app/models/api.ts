@@ -28,8 +28,20 @@ export interface VehiculoApi {
 }
 
 export interface PaginaClientesApi {
-  data: ClienteApi[];
+  data: ClienteListaApi[];
   total: number;
   page: number;
   limit: number;
+}
+
+/** Respuesta del listado del backend (municipalidad como texto, ficha como objeto). */
+export interface ClienteListaApi {
+  id: number;
+  nombre: string;
+  rut: string;
+  correo: string | null;
+  telefono: string | null;
+  municipalidadId: number;
+  municipalidad: string;
+  cantidadVehiculos: number;
 }

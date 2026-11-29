@@ -1,0 +1,30 @@
+
+  <ion-header><ion-toolbar color="primary"><ion-title>Mis vehículos</ion-title></ion-toolbar></ion-header>
+  <ion-content>
+    <ion-refresher slot="fixed" (ionRefresh)="cargar($event)"><ion-refresher-content pullingText="Desliza para actualizar" refreshingText="Actualizando…"></ion-refresher-content></ion-refresher>
+    @if (ficha(); as cliente) {
+      <div class="page-space">
+        <ion-card class="profile-card"><ion-card-content>
+          <p class="eyebrow">{{ cliente.municipalidad.nombre }}</p>
+          <h2>{{ cliente.nombre }}</h2>
+          <p class="muted">RUT {{ cliente.rut }} · Período {{ periodo }}</p>
+        </ion-card-content></ion-card>
+        <h2 class="section-title">Vehículos registrados</h2>
+        @if (vehiculos().length) {
+          <ion-list inset>
+            @for (vehiculo of vehiculos(); track vehiculo.id) {
+              <ion-item lines="full">
+                <ion-label>
+                  <h2>{{ vehiculo.patente }}</h2>
+                  <p>{{ vehiculo.marca || vehiculo.tipo }} {{ vehiculo.modelo || '' }} · {{ vehiculo.anio }}</p>
+                  <p>{{ vehiculo.municipalidad.nombre }}</p>
+                </ion-label>
+                <ion-badge slot="end" class="status-pill {{ claseEstado(vehiculo.estadoPermiso) }}">{{ etiquetaEstado(vehiculo.estadoPermiso) }}</ion-badge>
+              </ion-item>
+            }
+          </ion-list>
+        } @else { <ion-note class="empty-note">No hay vehículos asociados a tu cuenta.</ion-note> }
+      </div>
+    } @else if (cargado()) { <div class="page-space"><ion-note color="danger">No se pudo cargar la información de tu cuenta.</ion-note></div> }
+  </ion-content>
+

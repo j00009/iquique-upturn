@@ -29,16 +29,18 @@
 
     <section class="payment-options" aria-labelledby="payment-title">
       <h2 id="payment-title">Modalidad de pago</h2>
-      <div class="option-grid">
-        <label class="option" [class.option--selected]="modalidad() === 'TOTAL'">
-          <input type="radio" name="modalidad" value="TOTAL" [checked]="modalidad() === 'TOTAL'" (change)="seleccionarModalidad('TOTAL')" />
-          <span><strong>Pago completo</strong><small>1 cuota de {{ clp(c.totalCLP) }}</small></span>
-        </label>
-        <label class="option" [class.option--selected]="modalidad() === 'DOS_CUOTAS'">
-          <input type="radio" name="modalidad" value="DOS_CUOTAS" [checked]="modalidad() === 'DOS_CUOTAS'" (change)="seleccionarModalidad('DOS_CUOTAS')" />
-          <span><strong>Dos cuotas</strong><small>Primera: {{ clp(primeraCuota()) }} · Segunda: {{ clp(segundaCuota()) }}</small></span>
-        </label>
-      </div>
+      <form [formGroup]="form">
+        <div class="option-grid">
+          <label class="option" [class.option--selected]="modalidad() === 'TOTAL'">
+            <input type="radio" formControlName="modalidad" value="TOTAL" />
+            <span><strong>Pago completo</strong><small>1 cuota de {{ clp(c.totalCLP) }}</small></span>
+          </label>
+          <label class="option" [class.option--selected]="modalidad() === 'DOS_CUOTAS'">
+            <input type="radio" formControlName="modalidad" value="DOS_CUOTAS" />
+            <span><strong>Dos cuotas</strong><small>Primera: {{ clp(primeraCuota()) }} · Segunda: {{ clp(segundaCuota()) }}</small></span>
+          </label>
+        </div>
+      </form>
     </section>
 
     <div class="actions"><a class="boton boton--secundario" [routerLink]="['/clientes', c.clienteId]">Volver</a>

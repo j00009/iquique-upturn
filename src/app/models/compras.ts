@@ -82,3 +82,42 @@ export interface CompraApi {
   vehiculos: VehiculoCompra[];
   cuotas: CuotaCompra[];
 }
+
+export interface PagoApi {
+  id: number;
+  compraId: number;
+  cuotaId: number;
+  montoCLP: number;
+  fechaPago: string;
+  folio: string;
+  estadoCompra: CompraApi['estado'];
+  montoPagadoCLP: number;
+  saldoCLP: number;
+}
+
+export interface ComprobanteApi {
+  pagoId: number;
+  folio: string;
+  municipalidad: string;
+  fecha: string;
+  cliente: { nombre: string; rut: string };
+  vehiculos: Array<{
+    patente: string;
+    tipo: string;
+    periodo: number;
+    valorBaseCLP: number;
+    cargos: Array<{ descripcion: string; montoCLP: number }>;
+    descuentos: Array<{ descripcion: string; montoCLP: number }>;
+    totalCargosCLP: number;
+    totalDescuentosCLP: number;
+    totalCLP: number;
+  }>;
+  periodo: number;
+  totalCompraCLP: number;
+  modalidad: ModalidadPago;
+  montoPagadoCLP: number;
+  montoPagadoAcumuladoCLP: number;
+  saldoCLP: number;
+  cuota?: { numero: number; total: 2 };
+  cuotasPendientes: Array<{ numero: number; montoCLP: number }>;
+}

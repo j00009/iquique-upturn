@@ -1,27 +1,16 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { validarRut } from '../../../shared/validators';
 
-export function normalizarRut(valor: string): string {
-  const limpio = valor.replace(/[.\s-]/g, '').toUpperCase();
-  return /^\d{7,8}[0-9K]$/.test(limpio) ? `${limpio.slice(0, -1)}-${limpio.slice(-1)}` : limpio;
-}
-
-export function validarRut(valor: string): boolean {
-  const rut = valor.replace(/[.\s-]/g, '').toUpperCase();
-  if (!/^\d{7,8}[0-9K]$/.test(rut)) return false;
-  const cuerpo = rut.slice(0, -1);
-  let suma = 0;
-  let factor = 2;
-  for (let i = cuerpo.length - 1; i >= 0; i -= 1) {
-    suma += Number(cuerpo[i]) * factor;
-    factor = factor === 7 ? 2 : factor + 1;
-  }
-  const resto = 11 - (suma % 11);
-  const dv = resto === 11 ? '0' : resto === 10 ? 'K' : String(resto);
-  return rut.endsWith(dv);
-}
+export { normalizarRut, rutValidator } from './validators';
+export { validarRut };
 
 export const rutBusquedaValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const valor = String(control.value ?? '').trim();
-  if (!valor || !/^[\d.kK\-\s]+$/.test(valor)) return null;
+  // Las búsquedas numéricas también pueden ser fragmentos del ID de cliente.
+  if (!valor) return null;
+  if (/^\d+$/.test(valor)) {
+    return valor.length >= 8 ? (validarRut(valor) ? null : { rutInvalido: true }) : null;
+  }
+  if (!/[.\-]/.test(valor)) return null;
   return validarRut(valor) ? null : { rutInvalido: true };
 };

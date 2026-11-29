@@ -1,0 +1,26 @@
+
+  <ion-header><ion-toolbar color="primary"><ion-title>Mis compras</ion-title></ion-toolbar></ion-header>
+  <ion-content>
+    <ion-refresher slot="fixed" (ionRefresh)="cargar($event)"><ion-refresher-content pullingText="Desliza para actualizar" refreshingText="Actualizando…"></ion-refresher-content></ion-refresher>
+    <div class="page-space">
+      <p class="muted">Compras y permisos registrados para tu cuenta.</p>
+      @if (compras().length) {
+        <ion-list inset>
+          @for (compra of compras(); track compra.id) {
+            <ion-item button detail="true" (click)="abrir(compra)">
+              <ion-label>
+                <h2>Compra {{ compra.id }} · {{ compra.periodo }}</h2>
+                <p>{{ compra.vehiculos.length }} vehículo(s) · {{ compra.modalidad === 'DOS_CUOTAS' ? 'Dos cuotas' : 'Pago total' }}</p>
+                <p>Total <span class="money">{{ compra.totalCLP | currency:'CLP':'symbol':'1.0-0' }}</span> · Pagado {{ compra.montoPagadoCLP | currency:'CLP':'symbol':'1.0-0' }}</p>
+                <p>Saldo <span class="money">{{ compra.saldoCLP | currency:'CLP':'symbol':'1.0-0' }}</span></p>
+              </ion-label>
+              <ion-badge slot="end" class="status-pill {{ clase(compra.estado) }}">{{ estado(compra.estado) }}</ion-badge>
+            </ion-item>
+          }
+        </ion-list>
+      } @else if (cargado()) {
+        <ion-card><ion-card-content><ion-note>Aún no tienes compras registradas.</ion-note></ion-card-content></ion-card>
+      }
+    </div>
+  </ion-content>
+

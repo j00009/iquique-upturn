@@ -1,0 +1,28 @@
+
+  <ion-content [fullscreen]="true" class="login-content">
+    <main class="login-wrap">
+      <div class="brand-mark" aria-hidden="true">I</div>
+      <p class="eyebrow">Municipalidad de Iquique</p>
+      <h1>Permisos de circulación</h1>
+      <p class="muted intro">Consulta tus vehículos, compras y comprobantes desde tu teléfono.</p>
+      <ion-card>
+        <ion-card-header><ion-card-title>Iniciar sesión</ion-card-title><ion-card-subtitle>Usa tu cuenta de cliente</ion-card-subtitle></ion-card-header>
+        <ion-card-content>
+          <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+            <ion-list lines="none">
+              <ion-item>
+                <ion-input label="Correo electrónico" labelPlacement="stacked" type="email" autocomplete="username" formControlName="correo" [attr.aria-invalid]="controlInvalido('correo')"></ion-input>
+              </ion-item>
+              @if (controlInvalido('correo')) { <ion-note color="danger" class="field-note">Ingresa un correo válido.</ion-note> }
+              <ion-item>
+                <ion-input label="Contraseña" labelPlacement="stacked" type="password" autocomplete="current-password" formControlName="password" [attr.aria-invalid]="controlInvalido('password')"></ion-input>
+              </ion-item>
+              @if (controlInvalido('password')) { <ion-note color="danger" class="field-note">La contraseña es obligatoria.</ion-note> }
+            </ion-list>
+            <ion-button expand="block" type="submit" [disabled]="form.invalid || enviando()">{{ enviando() ? 'Ingresando…' : 'Ingresar' }}</ion-button>
+          </form>
+        </ion-card-content>
+      </ion-card>
+    </main>
+  </ion-content>
+

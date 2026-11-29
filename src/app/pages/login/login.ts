@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { LoadingService } from '../../services/loading';
 import { LogService } from '../../services/log';
+import { correoValidator } from '../../utils/validators';
 
 @Component({
   selector: 'app-login',
@@ -21,7 +22,7 @@ export class LoginPage {
   readonly loading = inject(LoadingService);
   readonly mensajeError = signal('');
   readonly form = this.fb.nonNullable.group({
-    correo: ['', [Validators.required, Validators.email]],
+    correo: ['', [Validators.required, correoValidator]],
     password: ['', Validators.required],
   });
 

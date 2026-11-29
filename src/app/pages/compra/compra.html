@@ -1,8 +1,8 @@
 <section class="pagina pagina--ancha compra" aria-labelledby="compra-title">
   @if (compra(); as c) {
     <nav class="breadcrumb" aria-label="Ruta de navegación"><a [routerLink]="['/clientes', c.clienteId]">Ficha del cliente</a><span aria-hidden="true">/</span><span>Compra {{ c.id }}</span></nav>
-    <div class="page-heading"><div><p class="eyebrow">Compra {{ c.id }} · período {{ c.periodo }}</p><h1 id="compra-title">Detalle de compra</h1></div>
-      <span class="status status--{{ c.estado }}">{{ c.estado }}</span>
+    <div class="page-heading"><div><p class="eyebrow">{{ municipalidad() }} · Compra {{ c.id }} · período {{ c.periodo }}</p><h1 id="compra-title">Detalle de compra</h1></div>
+      <span class="status status--{{ c.estado }}">{{ estadoLabel(c.estado) }}</span>
     </div>
 
     <section class="summary-grid" aria-label="Resumen de la compra">
@@ -23,9 +23,17 @@
     </section>
 
     <section class="installments" aria-labelledby="installments-title"><h2 id="installments-title">Cuotas</h2>
-      <div class="table-wrap"><table><thead><tr><th>Número</th><th>Monto</th><th>Estado</th><th>Fecha de pago</th></tr></thead>
-        <tbody>@for (cuota of c.cuotas; track cuota.numero) { <tr><td>{{ cuota.numero }}</td><td>{{ clp(cuota.montoCLP) }}</td><td><span class="cuota-status" [class.cuota-status--paid]="cuota.estado === 'PAGADA'">{{ cuota.estado }}</span></td><td>{{ cuota.fechaPago ? (cuota.fechaPago | date:'dd/MM/yyyy HH:mm') : 'Pendiente' }}</td></tr> }</tbody>
+      <div class="table-wrap"><table><thead><tr><th>Número</th><th>Monto</th><th>Estado</th><th>Fecha de pago</th><th>Acción</th></tr></thead>
+        <tbody>@for (cuota of c.cuotas; track cuota.numero) { <tr><td>{{ cuota.numero }}@if (c.modalidad === 'DOS_CUOTAS') { de 2 }</td><td>{{ clp(cuota.montoCLP) }}</td><td><span class="cuota-status" [class.cuota-status--paid]="cuota.estado === 'PAGADA'">{{ cuota.estado === 'PAGADA' ? 'Pagada' : 'Pendiente' }}</span></td><td>{{ cuota.fechaPago ? (cuota.fechaPago | date:'dd/MM/yyyy HH:mm') : '—' }}</td><td>@if (puedePagar(cuota.numero)) { <button type="button" class="boton boton--pequeno" [disabled]="cuotaEnPago() !== null" (click)="pagar(cuota.numero)">{{ cuotaEnPago() === cuota.numero ? 'Procesando…' : 'Pagar cuota' }}</button> }</td></tr> }</tbody>
       </table></div>
+    </section>
+    <section class="receipt-section" aria-labelledby="receipts-title">
+      <h2 id="receipts-title">Comprobantes de esta compra</h2>
+      @if (comprobantes().length) {
+        <ul class="receipt-list">@for (comprobante of comprobantes(); track comprobante.pagoId) {
+          <li><span><strong>{{ comprobante.folio }}</strong>@if (comprobante.cuota; as cuota) { · Cuota {{ cuota.numero }} de {{ cuota.total }}}</span><a class="boton boton--secundario boton--pequeno" [routerLink]="['/comprobante', comprobante.pagoId]">Ver comprobante</a></li>
+        }</ul>
+      } @else { <p>Aún no hay pagos registrados.</p> }
     </section>
   } @else if (cargado()) { <p class="aviso aviso--error" role="alert">No encontramos la compra solicitada.</p>
   }

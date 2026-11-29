@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClientesApiService } from '../../services/clientes-api';
 import { AuthService } from '../../services/auth';
 import { LoadingService } from '../../services/loading';
-import { ClienteApi } from '../../models/api';
+import { ClienteListaApi } from '../../models/api';
 import { rutBusquedaValidator } from '../../utils/rut-validator';
 
 @Component({
@@ -21,7 +21,7 @@ export class ClientesPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   readonly loading = inject(LoadingService);
-  readonly clientes = signal<ClienteApi[]>([]);
+  readonly clientes = signal<ClienteListaApi[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
   readonly limit = 10;

@@ -17,6 +17,9 @@ import { crearRutasCompras, crearRutasCotizaciones } from './routes/compras.rout
 import { ComprasService } from './services/compras.service';
 import { PagosController } from './controllers/pagos.controller';
 import { PagosService } from './services/pagos.service';
+import { ComprobanteService } from './services/comprobante.service';
+import { ComprobantesController } from './controllers/comprobantes.controller';
+import { crearRutasComprobantes } from './routes/comprobantes.routes';
 import { prisma } from './db/prisma';
 
 export interface AppDependencies {
@@ -44,13 +47,16 @@ export function crearApp(dependencias: AppDependencies = {}) {
   const clientes = new ClientesService(db, logs);
   const valoresService = new ValoresService(db, logs, clientes);
   const valores = new ValoresController(valoresService);
-  const compras = new ComprasController(new ComprasService(db, logs, clientes, valoresService));
+  const comprasService = new ComprasService(db, logs, clientes, valoresService);
+  const compras = new ComprasController(comprasService);
   const pagos = new PagosController(new PagosService(db, logs));
-  app.use('/clientes', crearRutasClientes(new ClientesController(clientes)));
+  const comprobantes = new ComprobantesController(new ComprobanteService(db, logs));
+  app.use('/clientes', crearRutasClientes(new ClientesController(clientes), compras));
   app.use('/tarifas', crearRutasTarifas(valores));
   app.use('/cargos', crearRutasCargos(valores));
   app.use('/cotizaciones', crearRutasCotizaciones(compras));
   app.use('/compras', crearRutasCompras(compras, pagos));
+  app.use(crearRutasComprobantes(comprobantes));
   app.use(crearErrorHandler(logs));
   return app;
 }

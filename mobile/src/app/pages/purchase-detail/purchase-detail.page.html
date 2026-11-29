@@ -1,0 +1,29 @@
+
+  <ion-header><ion-toolbar color="primary"><ion-buttons slot="start"><ion-back-button defaultHref="/tabs/compras" text="Volver"></ion-back-button></ion-buttons><ion-title>Detalle de compra</ion-title></ion-toolbar></ion-header>
+  <ion-content>
+    @if (compra(); as c) {
+      <div class="page-space">
+        <div class="heading-row"><div><p class="muted">Período {{ c.periodo }} · {{ c.modalidad === 'DOS_CUOTAS' ? 'Dos cuotas' : 'Pago total' }}</p><h1>Compra {{ c.id }}</h1></div><ion-badge class="status-pill {{ clase(c.estado) }}">{{ estado(c.estado) }}</ion-badge></div>
+        <ion-card><ion-card-content class="summary">
+          <div><span>Total</span><strong>{{ c.totalCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></div>
+          <div><span>Monto pagado</span><strong>{{ c.montoPagadoCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></div>
+          <div><span>Saldo</span><strong>{{ c.saldoCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></div>
+        </ion-card-content></ion-card>
+        <h2>Vehículos</h2>
+        <ion-list inset>@for (vehiculo of c.vehiculos; track vehiculo.vehiculoId) {
+          <ion-item><ion-label><h3>{{ vehiculo.patente }} · {{ vehiculo.tipo }}</h3><p>{{ vehiculo.marca || '' }} {{ vehiculo.modelo || '' }} · {{ vehiculo.anio }}</p><p>Base {{ vehiculo.valorBaseCLP | currency:'CLP':'symbol':'1.0-0' }} · Total {{ vehiculo.totalCLP | currency:'CLP':'symbol':'1.0-0' }}</p></ion-label></ion-item>
+        }</ion-list>
+        <h2>Cuotas y pagos</h2>
+        <ion-list inset>@for (cuota of c.cuotas; track cuota.numero) {
+          <ion-item><ion-label><h3>Cuota {{ cuota.numero }}@if (c.modalidad === 'DOS_CUOTAS') { de 2 }</h3><p>{{ cuota.montoCLP | currency:'CLP':'symbol':'1.0-0' }} · {{ cuota.estado === 'PAGADA' ? 'Pagada' : 'Pendiente' }}</p><p>{{ cuota.fechaPago ? ('Pagada el ' + (cuota.fechaPago | date:'dd/MM/yyyy HH:mm')) : 'Sin fecha de pago' }}</p></ion-label><ion-badge slot="end" class="status-pill" [class.status-pill--paid]="cuota.estado === 'PAGADA'">{{ cuota.estado === 'PAGADA' ? 'Pagada' : 'Pendiente' }}</ion-badge></ion-item>
+        }</ion-list>
+        <h2>Comprobantes</h2>
+        @if (comprobantes().length) {
+          <ion-list inset>@for (comprobante of comprobantes(); track comprobante.pagoId) {
+            <ion-item button detail="true" (click)="abrirComprobante(comprobante.pagoId)"><ion-label><h3>{{ comprobante.folio }}</h3><p>{{ comprobante.fecha | date:'dd/MM/yyyy HH:mm' }} · {{ comprobante.montoPagadoCLP | currency:'CLP':'symbol':'1.0-0' }}</p></ion-label><ion-note slot="end">Ver</ion-note></ion-item>
+          }</ion-list>
+        } @else { <ion-note>No hay pagos ni comprobantes para esta compra todavía.</ion-note> }
+      </div>
+    } @else if (cargado()) { <div class="page-space"><ion-note color="danger">No se encontró esta compra.</ion-note></div> }
+  </ion-content>
+

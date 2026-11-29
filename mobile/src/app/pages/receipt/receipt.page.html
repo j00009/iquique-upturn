@@ -1,0 +1,34 @@
+
+  <ion-header><ion-toolbar color="primary"><ion-buttons slot="start"><ion-back-button defaultHref="/tabs/compras" text="Volver"></ion-back-button></ion-buttons><ion-title>Comprobante</ion-title></ion-toolbar></ion-header>
+  <ion-content>
+    @if (comprobante(); as p) {
+      <div class="page-space">
+        <ion-card class="receipt-head"><ion-card-content><p class="eyebrow">{{ p.municipalidad }}</p><h1>Comprobante de pago</h1><p class="muted">Folio {{ p.folio }}</p><p>{{ p.fecha | date:'dd/MM/yyyy HH:mm' }} · Período {{ p.periodo }}</p></ion-card-content></ion-card>
+        <ion-card><ion-card-content>
+          <p><strong>{{ p.cliente.nombre }}</strong></p><p class="muted">RUT {{ p.cliente.rut }}</p>
+          <p>Modalidad: {{ p.modalidad === 'DOS_CUOTAS' ? 'Dos cuotas' : 'Pago total' }}</p>
+          @if (p.cuota; as cuota) { <p>Cuota pagada: {{ cuota.numero }} de {{ cuota.total }}</p> }
+        </ion-card-content></ion-card>
+        <h2>Vehículos</h2>
+        @for (vehiculo of p.vehiculos; track vehiculo.patente) {
+          <ion-card><ion-card-header><ion-card-title>{{ vehiculo.patente }} · {{ vehiculo.tipo }}</ion-card-title></ion-card-header><ion-card-content>
+            <ion-list lines="none">
+              <ion-item><ion-label>Valor base</ion-label><ion-note slot="end">{{ vehiculo.valorBaseCLP | currency:'CLP':'symbol':'1.0-0' }}</ion-note></ion-item>
+              @for (cargo of vehiculo.cargos; track cargo.descripcion) { <ion-item><ion-label>Cargo · {{ cargo.descripcion }}</ion-label><ion-note slot="end">+ {{ cargo.montoCLP | currency:'CLP':'symbol':'1.0-0' }}</ion-note></ion-item> }
+              @for (descuento of vehiculo.descuentos; track descuento.descripcion) { <ion-item><ion-label>Descuento · {{ descuento.descripcion }}</ion-label><ion-note slot="end">− {{ descuento.montoCLP | currency:'CLP':'symbol':'1.0-0' }}</ion-note></ion-item> }
+              <ion-item><ion-label><strong>Total vehículo</strong></ion-label><ion-note slot="end"><strong>{{ vehiculo.totalCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></ion-note></ion-item>
+            </ion-list>
+          </ion-card-content></ion-card>
+        }
+        <ion-card><ion-card-content class="totals">
+          <div><span>Total compra</span><strong>{{ p.totalCompraCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></div>
+          <div><span>Este pago</span><strong>{{ p.montoPagadoCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></div>
+          <div><span>Pagado acumulado</span><strong>{{ p.montoPagadoAcumuladoCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></div>
+          <div><span>Saldo</span><strong>{{ p.saldoCLP | currency:'CLP':'symbol':'1.0-0' }}</strong></div>
+        </ion-card-content></ion-card>
+        @if (p.cuotasPendientes.length) { <ion-card><ion-card-content><h2>Cuotas pendientes</h2>@for (cuota of p.cuotasPendientes; track cuota.numero) { <p>Cuota {{ cuota.numero }} · {{ cuota.montoCLP | currency:'CLP':'symbol':'1.0-0' }}</p> }</ion-card-content></ion-card> }
+        <ion-button expand="block" (click)="abrirPdf()" [disabled]="abriendoPdf()">{{ abriendoPdf() ? 'Preparando PDF…' : 'Abrir / descargar PDF' }}</ion-button>
+      </div>
+    } @else if (cargado()) { <div class="page-space"><ion-note color="danger">No se encontró el comprobante.</ion-note></div> }
+  </ion-content>
+

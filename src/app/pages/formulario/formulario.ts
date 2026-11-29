@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Permisos } from '../../services/permisos';
+import { correoValidator } from '../../utils/validators';
 
 type CampoPropietario = 'nombre' | 'email' | 'telefono';
 
@@ -27,7 +28,7 @@ export class Formulario {
     }),
     email: new FormControl(this.antecedentes?.propietario?.email ?? '', {
       nonNullable: true,
-      validators: [Validators.required, Validators.email],
+      validators: [Validators.required, correoValidator],
     }),
     telefono: new FormControl(this.antecedentes?.propietario?.telefono ?? '', {
       nonNullable: true,

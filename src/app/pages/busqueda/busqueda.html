@@ -5,7 +5,7 @@
   <form class="busqueda__form" [formGroup]="form" (ngSubmit)="buscar()" novalidate>
     <label for="patente">Patente</label>
     <div class="busqueda__fila">
-      <input id="patente" type="text" formControlName="patente" maxlength="6" placeholder="Ej: KJBH45"
+      <input id="patente" type="text" formControlName="patente" maxlength="12" placeholder="Ej: KJBH45"
              autocomplete="off" [attr.aria-invalid]="patenteInvalida()" aria-describedby="error-patente" />
       <button type="submit">Consultar</button>
     </div>

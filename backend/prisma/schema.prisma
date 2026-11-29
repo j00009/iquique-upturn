@@ -131,6 +131,8 @@ model DetalleCompraVehiculo {
   id                 Int             @id @default(autoincrement())
   compraId           Int
   vehiculoId         Int
+  patente            String          @db.VarChar(6)
+  tipo               String          @db.VarChar(40)
   periodo            Int
   valorBaseCLP       Int
   totalCargosCLP     Int
