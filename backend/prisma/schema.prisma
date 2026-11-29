@@ -139,7 +139,7 @@ model DetalleCompraVehiculo {
   totalDescuentosCLP Int
   totalCLP           Int
   activo             Boolean         @default(true)
-  compra             Compra          @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  compra             Compra          @relation(fields: [compraId], references: [id], onDelete: Restrict)
   vehiculo           Vehiculo        @relation(fields: [vehiculoId], references: [id], onDelete: Restrict)
   cargosAplicados    CargoAplicado[]
 
@@ -238,7 +238,7 @@ model Cuota {
   estado           EstadoCuota @default(PENDIENTE)
   fechaPago        DateTime?
   fechaVencimiento DateTime?
-  compra           Compra      @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  compra           Compra      @relation(fields: [compraId], references: [id], onDelete: Restrict)
   pago             Pago?
 
   @@unique([compraId, numero])

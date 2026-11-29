@@ -2,9 +2,15 @@
 @clienteId = 1
 @otroClienteId = 2
 @iquiqueId = 1
+@vehiculo1Id = 1
+@vehiculo2Id = 2
+@periodo = 2026
 
 ### Ping público
 GET {{baseUrl}}/ping
+
+### Estado de la API
+GET {{baseUrl}}/health
 
 ### Login ADMIN
 # @name loginAdmin
@@ -23,6 +29,26 @@ Content-Type: application/json
 
 {
   "correo": "cliente@muni.cl",
+  "password": "Demo-2026-Cambiar"
+}
+
+### Login FUNCIONARIO
+# @name loginFuncionario
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "funcionario@muni.cl",
+  "password": "Demo-2026-Cambiar"
+}
+
+### Login segundo CLIENTE para comprobar alcance
+# @name loginOtroCliente
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "cliente2@muni.cl",
   "password": "Demo-2026-Cambiar"
 }
 
@@ -148,7 +174,50 @@ Content-Type: application/json
   "valorBaseCLP": 99000
 }
 
+### Consultar tarifas de Iquique (ADMIN)
+GET {{baseUrl}}/tarifas?municipalidadId={{iquiqueId}}&periodo={{periodo}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Activar tarifa recién creada (ADMIN)
+PATCH {{baseUrl}}/tarifas/{{crearTarifaNueva.response.body.id}}/estado
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "activo": true
+}
+
+### Consultar cargos (ADMIN)
+GET {{baseUrl}}/cargos?municipalidadId={{iquiqueId}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Editar cargo recién creado (ADMIN)
+PUT {{baseUrl}}/cargos/{{crearCargo.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "municipalidadId": {{iquiqueId}},
+  "descripcion": "Cargo manual de prueba actualizado",
+  "naturaleza": "CARGO",
+  "tipo": "MONTO_FIJO",
+  "valor": 3000,
+  "vigenciaDesde": "2026-01-01",
+  "vigenciaHasta": "2026-12-31",
+  "activo": true
+}
+
+### Reactivar cargo recién creado (ADMIN)
+PATCH {{baseUrl}}/cargos/{{crearCargo.response.body.id}}/estado
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "activo": true
+}
+
 ### Vista previa de María con sus dos primeros vehículos
+# @name cotizarMaria
 POST {{baseUrl}}/tarifas/calcular
 Authorization: Bearer {{loginAdmin.response.body.token}}
 Content-Type: application/json
@@ -158,3 +227,141 @@ Content-Type: application/json
   "vehiculoIds": [1, 2],
   "periodo": 2026
 }
+
+### Cotización de compra sin persistir
+# @name cotizacionCompra
+POST {{baseUrl}}/cotizaciones
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{
+  "clienteId": {{clienteId}},
+  "vehiculoIds": [{{vehiculo1Id}}, {{vehiculo2Id}}],
+  "periodo": {{periodo}}
+}
+
+### Compra recalculada por el backend (2 cuotas)
+# @name compraDosCuotas
+POST {{baseUrl}}/compras
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Idempotency-Key: demo-compra-dos-cuotas-0001
+Content-Type: application/json
+
+{
+  "clienteId": {{clienteId}},
+  "vehiculoIds": [{{vehiculo1Id}}, {{vehiculo2Id}}],
+  "periodo": {{periodo}},
+  "modalidad": "DOS_CUOTAS"
+}
+
+### Consultar compra y cuotas
+GET {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Consultar estado, saldo, cuotas y fechas de pago
+GET {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/estado
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Pagar cuota 1 — monto consultado en la respuesta de la compra
+# @name pagarCuota1
+POST {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/cuotas/1/pagar
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Idempotency-Key: demo-pago-cuota1-0001
+Content-Type: application/json
+
+{
+  "montoCLP": {{compraDosCuotas.response.body.cuotas[0].montoCLP}}
+}
+
+### Repetir exactamente la cuota 1 (espera 409 y un único pago)
+POST {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/cuotas/1/pagar
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Idempotency-Key: demo-pago-cuota1-0001
+Content-Type: application/json
+
+{
+  "montoCLP": {{compraDosCuotas.response.body.cuotas[0].montoCLP}}
+}
+
+### Ver JSON del comprobante de cuota 1
+GET {{baseUrl}}/pagos/{{pagarCuota1.response.body.id}}/comprobante
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Descargar PDF de cuota 1
+GET {{baseUrl}}/pagos/{{pagarCuota1.response.body.id}}/comprobante/pdf
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Pagar cuota 2
+# @name pagarCuota2
+POST {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/cuotas/2/pagar
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Idempotency-Key: demo-pago-cuota2-0001
+Content-Type: application/json
+
+{
+  "montoCLP": {{compraDosCuotas.response.body.cuotas[1].montoCLP}}
+}
+
+### Consultar estado final pagado
+GET {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/estado
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Ver JSON y descargar PDF del comprobante de cuota 2
+GET {{baseUrl}}/pagos/{{pagarCuota2.response.body.id}}/comprobante
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### PDF cuota 2
+GET {{baseUrl}}/pagos/{{pagarCuota2.response.body.id}}/comprobante/pdf
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Historial de comprobantes de la compra
+GET {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/comprobantes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Pago total (usar un vehículo disponible distinto)
+# @name compraPagoTotal
+POST {{baseUrl}}/compras
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Idempotency-Key: demo-compra-total-0001
+Content-Type: application/json
+
+{
+  "clienteId": {{clienteId}},
+  "vehiculoIds": [3],
+  "periodo": {{periodo}},
+  "modalidad": "TOTAL"
+}
+
+### Cliente 2 no puede leer compras de María (espera 403)
+GET {{baseUrl}}/clientes/{{clienteId}}/compras
+Authorization: Bearer {{loginOtroCliente.response.body.token}}
+
+### Cliente 2 no puede consultar compra/comprobante de María (espera 403)
+GET {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}
+Authorization: Bearer {{loginOtroCliente.response.body.token}}
+
+### Cliente 2 no puede consultar estado ni pagar la compra de María (espera 403)
+GET {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/estado
+Authorization: Bearer {{loginOtroCliente.response.body.token}}
+
+### Cliente 2 no puede pagar una cuota de María (espera 403)
+POST {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/cuotas/1/pagar
+Authorization: Bearer {{loginOtroCliente.response.body.token}}
+Idempotency-Key: otro-cliente-pago-0001
+Content-Type: application/json
+
+{
+  "montoCLP": 1
+}
+
+### Cliente 2 no puede leer el comprobante de María (espera 403)
+GET {{baseUrl}}/pagos/{{pagarCuota1.response.body.id}}/comprobante
+Authorization: Bearer {{loginOtroCliente.response.body.token}}
+
+### Cliente 2 no puede descargar el PDF de María (espera 403)
+GET {{baseUrl}}/pagos/{{pagarCuota1.response.body.id}}/comprobante/pdf
+Authorization: Bearer {{loginOtroCliente.response.body.token}}
+
+### Cliente 2 no puede leer el historial de María (espera 403)
+GET {{baseUrl}}/compras/{{compraDosCuotas.response.body.id}}/comprobantes
+Authorization: Bearer {{loginOtroCliente.response.body.token}}

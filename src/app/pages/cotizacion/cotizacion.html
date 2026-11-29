@@ -1,14 +1,9 @@
 <section class="pagina pagina--ancha cotizacion" aria-labelledby="cotizacion-title">
   @if (cotizacion(); as c) {
     <nav class="breadcrumb" aria-label="Ruta de navegación"><a [routerLink]="['/clientes', c.clienteId]">Ficha del cliente</a><span aria-hidden="true">/</span><span>Cotización</span></nav>
-    <div class="page-heading"><div><p class="eyebrow">Cotización {{ c.id }} · período {{ c.periodo }}</p><h1 id="cotizacion-title">Resumen de cotización</h1></div>
-      <div class="expiry" [class.expiry--expired]="vencida()"><span>Expira en</span><strong>{{ faltan() }}</strong></div>
+    <div class="page-heading"><div><p class="eyebrow">Vista previa · período {{ c.periodo }}</p><h1 id="cotizacion-title">Resumen de cotización</h1></div>
+      <span class="eyebrow">Calculada {{ c.fechaCalculo | date:'short' }}</span>
     </div>
-
-    @if (vencida()) {
-      <div class="aviso aviso--error" role="alert"><strong>La cotización venció.</strong> Solicita una nueva cotización para continuar.</div>
-      <button type="button" class="boton" (click)="volverACotizar()">Volver a cotizar</button>
-    }
 
     <div class="vehicle-list">
       @for (v of c.vehiculos; track v.vehiculoId) {
@@ -44,7 +39,7 @@
     </section>
 
     <div class="actions"><a class="boton boton--secundario" [routerLink]="['/clientes', c.clienteId]">Volver</a>
-      <button type="button" class="boton" [disabled]="confirmando() || vencida() || loading.cargando() > 0" (click)="confirmar()">{{ confirmando() ? 'Confirmando…' : 'Confirmar compra' }}</button>
+      <button type="button" class="boton" [disabled]="confirmando() || loading.cargando() > 0" (click)="confirmar()">{{ confirmando() ? 'Confirmando…' : 'Confirmar compra' }}</button>
     </div>
   }
 </section>

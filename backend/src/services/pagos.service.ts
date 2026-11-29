@@ -28,7 +28,7 @@ export class PagosService {
         const previo = await tx.pago.findUnique({ where: { idempotencyKey }, include: pagoInclude });
         if (previo) {
           this.validarAcceso(previo.compra, user);
-          return this.serializarPago(previo, previo.compra.estado, previo.compra.montoPagadoCLP);
+          throw new AppError(409, 'La solicitud de pago ya fue procesada. No se creó un segundo pago.');
         }
 
         // Lock both rows: the quota prevents duplicate payment, and the purchase prevents lost updates
@@ -50,12 +50,13 @@ export class PagosService {
         const repetido = await tx.pago.findUnique({ where: { idempotencyKey }, include: pagoInclude });
         if (repetido) {
           this.validarAcceso(repetido.compra, user);
-          return this.serializarPago(repetido, repetido.compra.estado, repetido.compra.montoPagadoCLP);
+          throw new AppError(409, 'La solicitud de pago ya fue procesada. No se creó un segundo pago.');
         }
 
         if (cuota.estadoCompra === EstadoCompra.ANULADO) throw new AppError(409, 'No se puede pagar una compra anulada.');
         if (cuota.estado === EstadoCuota.PAGADA) throw new AppError(409, 'La cuota ya fue pagada');
         if (montoCLP !== cuota.montoCLP) throw new AppError(422, 'El monto debe ser exactamente igual al de la cuota.');
+        if (montoCLP > cuota.totalCLP - cuota.montoPagadoCLP) throw new AppError(409, 'El pago supera el saldo pendiente de la compra.');
         if (numero === 2 && cuota.modalidad === ModalidadPago.DOS_CUOTAS) {
           const primera = await tx.cuota.findUnique({ where: { compraId_numero: { compraId, numero: 1 } }, select: { estado: true } });
           if (primera?.estado !== EstadoCuota.PAGADA) throw new AppError(409, 'Debe pagar la primera cuota antes de la segunda.');
@@ -79,13 +80,8 @@ export class PagosService {
       this.logs.info('pagos.registrar', user.id);
       return resultado;
     } catch (error) {
+      this.logs.warning('pagos.registrar', user.id, error instanceof AppError ? `resultado=error; codigo=${error.codigo}; ${error.message}` : 'resultado=error; fallo interno');
       if (this.esP2002(error)) {
-        const existente = await this.db.pago.findUnique({ where: { idempotencyKey }, include: pagoInclude });
-        if (existente) {
-          this.validarAcceso(existente.compra, user);
-          this.logs.info('pagos.idempotente', user.id);
-          return this.serializarPago(existente, existente.compra.estado, existente.compra.montoPagadoCLP);
-        }
         throw new AppError(409, 'La cuota ya fue pagada.');
       }
       throw error;

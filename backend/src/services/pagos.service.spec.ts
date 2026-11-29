@@ -110,15 +110,22 @@ describe('PagosService', () => {
     expect(tx.pago.create).not.toHaveBeenCalled();
   });
 
-  test('dos solicitudes simultáneas con la misma clave generan y devuelven un solo pago', async () => {
+  test('dos solicitudes simultáneas con la misma clave dejan un pago y rechazan el duplicado con 409', async () => {
     const { service, tx, pagos } = setup();
-    const [primero, segundo] = await Promise.all([
+    const resultados = await Promise.allSettled([
       service.pagarCuota(20, 1, 100, 'pago-concurrente', user),
       service.pagarCuota(20, 1, 100, 'pago-concurrente', user),
     ]);
     expect(tx.pago.create).toHaveBeenCalledTimes(1);
     expect(pagos).toHaveLength(1);
-    expect(segundo.id).toBe(primero.id);
-    expect(segundo.folio).toBe(primero.folio);
+    expect(resultados.filter((resultado) => resultado.status === 'fulfilled')).toHaveLength(1);
+    expect(resultados.filter((resultado) => resultado.status === 'rejected')).toHaveLength(1);
+    expect((resultados.find((resultado) => resultado.status === 'rejected') as PromiseRejectedResult).reason).toMatchObject({ codigo: 409 });
+  });
+
+  test('rechaza acceso cruzado a compra y cuota antes de escribir pago', async () => {
+    const { service, tx } = setup();
+    await expect(service.pagarCuota(20, 1, 100, 'pago-cruzado-0001', { ...user, clienteId: 2 })).rejects.toMatchObject({ codigo: 403 });
+    expect(tx.pago.create).not.toHaveBeenCalled();
   });
 });

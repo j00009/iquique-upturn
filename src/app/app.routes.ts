@@ -24,7 +24,7 @@ export const routes: Routes = [
   { path: 'login', component: LoginPage, title: 'Iniciar sesión' },
   { path: 'clientes', component: ClientesPage, canActivate: [authGuard], title: 'Clientes' },
   { path: 'clientes/:id', component: ClienteDetallePage, canActivate: [authGuard], title: 'Ficha de cliente' },
-  { path: 'cotizacion/:id', component: CotizacionPage, canActivate: [authGuard], title: 'Cotización' },
+  { path: 'cotizacion', component: CotizacionPage, canActivate: [authGuard], title: 'Cotización' },
   { path: 'compras/:id', component: CompraPage, canActivate: [authGuard], title: 'Detalle de compra' },
   { path: '**', redirectTo: '' },
 ];

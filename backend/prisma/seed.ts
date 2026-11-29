@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { EstadoCompra, EstadoCuota, ModalidadPago, PrismaClient, RolUsuario } from '@prisma/client';
+import { EstadoCompra, EstadoCuota, ModalidadPago, Prisma, PrismaClient, RolUsuario } from '@prisma/client';
 import { normalizarPatente, validarPatente } from '../src/utils/patente';
 import { normalizarRut, validarRut } from '../src/utils/rut';
 
@@ -112,57 +112,110 @@ async function main(): Promise<void> {
     else await prisma.cargoAdicional.create({ data: cargo });
   }
 
-  // El seed se limita a los clientes de demostración y al período actual.
-  // Ejecutarlo en una BD de desarrollo elimina sus compras de ese período y las reconstruye.
-  await prisma.compra.deleteMany({ where: { periodo, clienteId: { in: clientes.map((cliente) => cliente.id) } } });
-
   const [vehiculoPagado, vehiculoParcial] = [vehiculos[3], vehiculos[4]];
   const clientePagado = clientes[1];
   const clienteParcial = clientes[1];
   if (!vehiculoPagado || !vehiculoParcial || !clientePagado || !clienteParcial) throw new Error('No se pudieron crear los registros de seed.');
 
-  await prisma.compra.create({
-    data: {
-      clienteId: clientePagado.id,
-      municipalidadId: clientePagado.municipalidadId,
-      periodo,
-      modalidad: ModalidadPago.DOS_CUOTAS,
-      estado: EstadoCompra.PAGADO,
-      totalCLP: 120_000,
-      montoPagadoCLP: 120_000,
-      creadaPorId: admin.id,
-      detalles: { create: { vehiculoId: vehiculoPagado.id, patente: vehiculoPagado.patente, tipo: vehiculoPagado.tipo, periodo, valorBaseCLP: 120_000, totalCargosCLP: 0, totalDescuentosCLP: 0, totalCLP: 120_000 } },
-      cuotas: {
-        create: [
-          { numero: 1, montoCLP: 60_000, estado: EstadoCuota.PAGADA, fechaPago: new Date() },
-          { numero: 2, montoCLP: 60_000, estado: EstadoCuota.PAGADA, fechaPago: new Date() },
-        ],
-      },
-    },
+  await sembrarCompraConPagos({
+    creadaPorId: admin.id,
+    idempotencyKey: `seed-${periodo}-pagada`,
+    clienteId: clientePagado.id,
+    municipalidadId: clientePagado.municipalidadId,
+    periodo,
+    vehiculo: vehiculoPagado,
+    totalCLP: 120_000,
+    montosCuotas: [60_000, 60_000],
+    cuotasPagadas: 2,
   });
 
-  await prisma.compra.create({
-    data: {
-      clienteId: clienteParcial.id,
-      municipalidadId: clienteParcial.municipalidadId,
-      periodo,
-      modalidad: ModalidadPago.DOS_CUOTAS,
-      estado: EstadoCompra.PARCIALMENTE_PAGADO,
-      totalCLP: 100_001,
-      montoPagadoCLP: 50_000,
-      creadaPorId: funcionario.id,
-      detalles: { create: { vehiculoId: vehiculoParcial.id, patente: vehiculoParcial.patente, tipo: vehiculoParcial.tipo, periodo, valorBaseCLP: 100_001, totalCargosCLP: 0, totalDescuentosCLP: 0, totalCLP: 100_001 } },
-      cuotas: {
-        create: [
-          { numero: 1, montoCLP: 50_000, estado: EstadoCuota.PAGADA, fechaPago: new Date() },
-          { numero: 2, montoCLP: 50_001, estado: EstadoCuota.PENDIENTE },
-        ],
-      },
-    },
+  await sembrarCompraConPagos({
+    creadaPorId: funcionario.id,
+    idempotencyKey: `seed-${periodo}-parcial`,
+    clienteId: clienteParcial.id,
+    municipalidadId: clienteParcial.municipalidadId,
+    periodo,
+    vehiculo: vehiculoParcial,
+    totalCLP: 100_001,
+    montosCuotas: [50_000, 50_001],
+    cuotasPagadas: 1,
   });
 
   console.info(`Seed listo: ${clientes.length} clientes, ${vehiculos.length} vehículos, período ${periodo}.`);
   console.info('Cuentas de prueba creadas: admin@muni.cl, funcionario@muni.cl, cliente@muni.cl y cliente2@muni.cl.');
+}
+
+async function sembrarCompraConPagos(datos: {
+  creadaPorId: number;
+  idempotencyKey: string;
+  clienteId: number;
+  municipalidadId: number;
+  periodo: number;
+  vehiculo: NonNullable<Awaited<ReturnType<typeof prisma.vehiculo.upsert>>>;
+  totalCLP: number;
+  montosCuotas: [number, number];
+  cuotasPagadas: 1 | 2;
+}): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const existente = await tx.compra.findUnique({ where: { creadaPorId_idempotencyKey: { creadaPorId: datos.creadaPorId, idempotencyKey: datos.idempotencyKey } } });
+    if (existente) return;
+    const conflicto = await tx.detalleCompraVehiculo.findFirst({
+      where: { vehiculoId: datos.vehiculo.id, periodo: datos.periodo, activo: true, compra: { is: { estado: { not: EstadoCompra.ANULADO } } } },
+      select: { id: true },
+    });
+    if (conflicto) {
+      console.info(`Seed: se conserva la compra existente del vehículo ${datos.vehiculo.patente} para ${datos.periodo}.`);
+      return;
+    }
+
+    const fechaPago = new Date();
+    const compra = await tx.compra.create({
+      data: {
+        clienteId: datos.clienteId,
+        municipalidadId: datos.municipalidadId,
+        periodo: datos.periodo,
+        modalidad: ModalidadPago.DOS_CUOTAS,
+        estado: datos.cuotasPagadas === 2 ? EstadoCompra.PAGADO : EstadoCompra.PARCIALMENTE_PAGADO,
+        totalCLP: datos.totalCLP,
+        montoPagadoCLP: datos.montosCuotas.slice(0, datos.cuotasPagadas).reduce((suma, monto) => suma + monto, 0),
+        creadaPorId: datos.creadaPorId,
+        idempotencyKey: datos.idempotencyKey,
+        detalles: { create: {
+          vehiculoId: datos.vehiculo.id,
+          patente: datos.vehiculo.patente,
+          tipo: datos.vehiculo.tipo,
+          periodo: datos.periodo,
+          valorBaseCLP: datos.totalCLP,
+          totalCargosCLP: 0,
+          totalDescuentosCLP: 0,
+          totalCLP: datos.totalCLP,
+        } },
+        cuotas: { create: datos.montosCuotas.map((montoCLP, index) => ({
+          numero: index + 1,
+          montoCLP,
+          estado: index < datos.cuotasPagadas ? EstadoCuota.PAGADA : EstadoCuota.PENDIENTE,
+          fechaPago: index < datos.cuotasPagadas ? fechaPago : null,
+        })) },
+      },
+      include: { cuotas: { orderBy: { numero: 'asc' } } },
+    });
+
+    for (const cuota of compra.cuotas.filter((item) => item.estado === EstadoCuota.PAGADA)) {
+      const [secuencia] = await tx.$queryRaw<Array<{ numero: bigint }>>(Prisma.sql`SELECT nextval('"pago_folio_seq"') AS numero`);
+      if (!secuencia) throw new Error('No se pudo reservar folio para el pago de seed.');
+      await tx.pago.create({
+        data: {
+          compraId: compra.id,
+          cuotaId: cuota.id,
+          montoCLP: cuota.montoCLP,
+          fechaPago,
+          folio: `MUN-${datos.periodo}-${String(secuencia.numero).padStart(6, '0')}`,
+          idempotencyKey: `${datos.idempotencyKey}-cuota-${cuota.numero}`,
+          registradoPorId: datos.creadaPorId,
+        },
+      });
+    }
+  });
 }
 
 main()

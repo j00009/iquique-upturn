@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink, ActivatedRoute, Router } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ComprasApiService } from '../../services/compras-api';
 import { CotizacionApi, ModalidadPago } from '../../models/compras';
@@ -10,11 +11,10 @@ import { LogService } from '../../services/log';
 
 @Component({
   selector: 'app-cotizacion', standalone: true,
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe],
   templateUrl: './cotizacion.html', styleUrl: './cotizacion.css'
 })
 export class CotizacionPage {
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ComprasApiService);
   private readonly destroyRef = inject(DestroyRef);
@@ -24,11 +24,8 @@ export class CotizacionPage {
 
   readonly cotizacion = signal<CotizacionApi | null>(this.router.getCurrentNavigation()?.extras.state?.['cotizacion'] ?? null);
   readonly form = new FormGroup({ modalidad: new FormControl<ModalidadPago>('TOTAL', { nonNullable: true }) });
-  readonly faltan = signal('');
-  readonly vencida = signal(false);
   readonly confirmando = signal(false);
   private readonly idempotencyKey = globalThis.crypto.randomUUID();
-  private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
     const state = history.state as { cotizacion?: CotizacionApi };
@@ -37,9 +34,6 @@ export class CotizacionPage {
       void this.router.navigate(['/clientes']);
       return;
     }
-    this.actualizarTiempo();
-    this.timer = setInterval(() => this.actualizarTiempo(), 1000);
-    this.destroyRef.onDestroy(() => { if (this.timer) clearInterval(this.timer); });
   }
 
   modalidad(): ModalidadPago { return this.form.controls.modalidad.value; }
@@ -48,11 +42,12 @@ export class CotizacionPage {
 
   confirmar(): void {
     const cotizacion = this.cotizacion();
-    if (!cotizacion || this.confirmando() || this.vencida()) return;
+    if (!cotizacion || this.confirmando()) return;
     this.confirmando.set(true);
     this.logs.info('compras.confirmar');
-    this.api.comprar(cotizacion.id, this.form.controls.modalidad.value, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.comprar(cotizacion, this.form.controls.modalidad.value, this.idempotencyKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (compra) => {
+        if (compra.totalCLP !== cotizacion.totalCLP) this.alerts.warning('Los valores vigentes cambiaron al confirmar. Se aplicó el nuevo total calculado por el servidor.');
         this.alerts.success('La compra se registró correctamente.');
         void this.router.navigate(['/compras', compra.id]);
       },
@@ -69,16 +64,5 @@ export class CotizacionPage {
 
   clp(monto: number): string {
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(monto).replace('CLP', '').trim();
-  }
-
-  private actualizarTiempo(): void {
-    const cotizacion = this.cotizacion();
-    if (!cotizacion) return;
-    const ms = new Date(cotizacion.expiraEn).getTime() - Date.now();
-    this.vencida.set(ms <= 0);
-    if (ms <= 0) { this.faltan.set('00:00'); return; }
-    const minutos = Math.floor(ms / 60000);
-    const segundos = Math.floor((ms % 60000) / 1000);
-    this.faltan.set(`${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`);
   }
 }

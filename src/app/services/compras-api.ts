@@ -12,9 +12,14 @@ export class ComprasApiService {
     return this.http.post<CotizacionApi>(`${this.base}/cotizaciones`, { clienteId, vehiculoIds, periodo });
   }
 
-  comprar(cotizacionId: number, modalidad: ModalidadPago, idempotencyKey: string) {
+  comprar(cotizacion: CotizacionApi, modalidad: ModalidadPago, idempotencyKey: string) {
     const headers = new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
-    return this.http.post<CompraApi>(`${this.base}/compras`, { cotizacionId, modalidad }, { headers });
+    return this.http.post<CompraApi>(`${this.base}/compras`, {
+      clienteId: cotizacion.clienteId,
+      vehiculoIds: cotizacion.vehiculos.map(({ vehiculoId }) => vehiculoId),
+      periodo: cotizacion.periodo,
+      modalidad,
+    }, { headers });
   }
 
   obtenerCompra(id: number) {

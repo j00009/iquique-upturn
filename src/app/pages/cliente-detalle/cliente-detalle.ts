@@ -63,7 +63,7 @@ export class ClienteDetallePage {
     this.comprasApi.cotizar(this.id, ids, new Date().getFullYear()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (cotizacion) => {
         this.alerts.success('Cotización calculada con los valores vigentes de la API.');
-        void this.router.navigate(['/cotizacion', cotizacion.id], { state: { cotizacion } });
+        void this.router.navigate(['/cotizacion'], { state: { cotizacion } });
       },
       error: () => this.cotizando.set(false),
     });

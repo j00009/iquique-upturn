@@ -1,14 +1,15 @@
-# API municipal — módulos 3.1 y 3.2
+# API municipal — Evaluación 3
 
-Backend REST independiente para la Evaluación 3. Usa Node.js, Express, TypeScript, Prisma y PostgreSQL. El frontend Angular original permanece en la raíz del repositorio.
+Backend REST independiente para permisos de circulación. Usa Node.js, Express, TypeScript, Prisma y PostgreSQL. La BD es la fuente de verdad de clientes, vehículos, valores, compras, cuotas y pagos. El JWT autentica las solicitudes; bcrypt verifica las claves.
 
-## Preparación
+## Inicio desde una base vacía
+
+Requisitos: Docker y Node.js/npm. Desde `backend/`:
 
 ```bash
-cd backend
 npm install
 cp .env.example .env
-# Ajustar JWT_SECRET en .env; DATABASE_URL usa localhost:5433/permisos
+# Configura JWT_SECRET y DATABASE_URL=postgresql://postgres:postgres@localhost:5433/permisos?schema=public
 docker compose up -d db
 npm run prisma:generate
 npm run db:deploy
@@ -16,59 +17,62 @@ npm run db:seed
 npm run dev
 ```
 
-En otra terminal, desde `backend/`, corre `npm test`.
+`db:seed` es idempotente y no borra compras existentes. Crea las cuentas y datos de demostración solo en una BD de desarrollo; no lo ejecutes en producción. El usuario `cliente@muni.cl` (María) conserva vehículos disponibles; `cliente2@muni.cl` tiene una compra parcialmente pagada y otra pagada para revisar estados y comprobantes. Credenciales locales de prueba: están en `requests.http`; no se deben usar fuera del entorno local.
 
-El seed es de demostración: reemplaza las compras del período actual asociadas a sus tres clientes de prueba y no debe ejecutarse en una base con datos reales. Crea contraseñas con bcrypt y no guarda texto plano. No implementa pagos.
+Para verificar compilación y pruebas sin iniciar PostgreSQL:
 
-`POST /auth/login` valida credenciales con bcrypt y firma JWT con `JWT_SECRET`; la duración se configura con `JWT_EXPIRES_IN` (por defecto `8h`). El token contiene `id`, `correo`, `rol`, `clienteId` y `municipalidadId`. `GET /auth/me` devuelve la identidad validada del token. `GET /ping` es público y devuelve texto `pong`.
+```bash
+npm run build
+npx tsc --noEmit
+npm test
+```
 
-### Credenciales de prueba (solo desarrollo)
+## Autenticación, roles y errores
 
-Estas credenciales se incluyen únicamente para probar localmente. Las cuatro usan la contraseña `Demo-2026-Cambiar`; en PostgreSQL se almacena solo el hash bcrypt. No uses estas cuentas en producción.
+`POST /auth/login` entrega un JWT. Envíalo en `Authorization: Bearer <token>`. `CLIENTE` solo accede a sus datos; `FUNCIONARIO` opera sobre su municipalidad; `ADMIN` no tiene ese límite. Tarifas y cargos solo los administran `ADMIN` y `FUNCIONARIO`.
 
-| Rol | Correo | Municipalidad / vínculo |
-|---|---|---|
-| ADMIN | `admin@muni.cl` | Todas |
-| FUNCIONARIO | `funcionario@muni.cl` | Municipalidad de Iquique |
-| CLIENTE | `cliente@muni.cl` | María González Rojas, con 3 vehículos |
-| CLIENTE | `cliente2@muni.cl` | Jorge Araya Díaz, vínculo distinto para probar denegación |
+Los errores tienen el formato `{ "codigo": number, "mensaje": string, "detalle": unknown }`. Se usan 400 para entradas inválidas, 401 para sesión ausente/inválida, 403 para alcance insuficiente, 404 para recursos inexistentes, 409 para conflictos/duplicados, 422 para reglas de negocio y 500 para errores internos. El middleware no expone trazas en la respuesta. `LogService` registra operación, fecha ISO y `usuario_id`, y redacta credenciales, tokens y cabeceras.
 
-## Endpoints
+## Rutas REST
 
-- `POST /auth/login`: recibe `{ "correo", "password" }`; credenciales incorrectas responden `401 Credenciales inválidas` sin distinguir correo y contraseña.
-- `GET /auth/me`: devuelve la identidad del JWT vigente.
-- `GET /ping`: respuesta de texto `pong`; registra la operación.
+| Método y ruta | Rol | Cuerpo/consulta | Respuesta y errores relevantes |
+|---|---|---|---|
+| `GET /health` | Público | — | `{ estado: "ok" }` |
+| `GET /ping` | Público | — | Texto `pong`; registra operación. |
+| `POST /auth/login` | Público | `{ correo, password }` | `{ token, usuario }`; 400/401. No registra la clave ni devuelve hash. |
+| `GET /auth/me` | Autenticado | — | `{ usuario }`; 401. |
+| `GET /clientes?q=&page=1&limit=10` | Autenticado | Búsqueda parcial por RUT, nombre o ID; máximo 50 por página. Acepta RUT con o sin puntos. | `{ data, total, page, limit }`; limitado por propiedad/municipalidad. |
+| `GET /clientes/:id` | Autenticado | — | Ficha de cliente y municipalidad; 403/404. |
+| `GET /clientes/:id/vehiculos?periodo=2026` | Autenticado | Período opcional | Vehículos y estado del permiso; 403/404. |
+| `GET /clientes/:id/compras` | Autenticado | — | Historial de compras, desglose, cuotas y saldo; 403/404. |
+| `GET /tarifas?municipalidadId=&periodo=` | ADMIN/FUNCIONARIO | Filtros opcionales | Lista según alcance municipal. |
+| `POST /tarifas` | ADMIN/FUNCIONARIO | `{ municipalidadId, periodo, categoria, valorBaseCLP, activo? }` | Tarifa creada; 400/403/409. |
+| `PUT /tarifas/:id` | ADMIN/FUNCIONARIO | Los mismos campos de tarifa | Tarifa modificada; 400/403/404/409. |
+| `PATCH /tarifas/:id/estado` | ADMIN/FUNCIONARIO | `{ activo: boolean }` | Tarifa activada/desactivada; 400/403/404. |
+| `GET /cargos?municipalidadId=` | ADMIN/FUNCIONARIO | Filtro opcional | Lista según alcance municipal. |
+| `POST /cargos` | ADMIN/FUNCIONARIO | `{ municipalidadId, descripcion, naturaleza, tipo, valor, vigenciaDesde, vigenciaHasta, activo? }` | Cargo creado; 400/403. Naturaleza `CARGO`/`DESCUENTO`; tipo `MONTO_FIJO`/`PORCENTAJE`. |
+| `PUT /cargos/:id` | ADMIN/FUNCIONARIO | Los mismos campos de cargo | Cargo modificado; 400/403/404. |
+| `PATCH /cargos/:id/estado` | ADMIN/FUNCIONARIO | `{ activo: boolean }` | Cargo activado/desactivado; 400/403/404. |
+| `POST /tarifas/calcular` | ADMIN/FUNCIONARIO | `{ clienteId, vehiculoIds: number[], periodo }` | Vista previa calculada desde tarifa/cargos vigentes, sin crear filas; 400/403/409. |
+| `POST /cotizaciones` | ADMIN/FUNCIONARIO/CLIENTE según alcance | `{ clienteId, vehiculoIds: number[], periodo }` | Vista previa de cargos, descuentos y total, sin persistir la cotización; 400/403/409. |
+| `POST /compras` | ADMIN/FUNCIONARIO/CLIENTE según alcance | `{ clienteId, vehiculoIds: number[], periodo, modalidad: "TOTAL" | "DOS_CUOTAS" }` y cabecera `Idempotency-Key` | Compra persistida con importes recalculados por el servidor, snapshots, cuotas y estado; 400/403/409. |
+| `GET /compras/:id` | Autenticado | — | Compra con vehículos, montos históricos, cuotas y saldo; 403/404. |
+| `GET /compras/:id/estado` | Autenticado | — | Estado, total, pagado, saldo y cuotas; 403/404. |
+| `POST /compras/:id/cuotas/:numero/pagar` | Autenticado según alcance | `{ montoCLP: integer positivo }` y `Idempotency-Key` | Pago y folio; 400/403/404/409/422. El monto debe coincidir con la cuota y no exceder el saldo. |
+| `GET /pagos/:pagoId/comprobante` | Autenticado | — | JSON armado desde Pago y snapshots persistidos; 403/404. |
+| `GET /pagos/:pagoId/comprobante/pdf` | Autenticado | — | `application/pdf`, descarga con `Content-Disposition`; 403/404. |
+| `GET /compras/:id/comprobantes` | Autenticado | — | Historial de comprobantes de la compra; 403/404. |
 
-Los siguientes endpoints requieren `Authorization: Bearer <token>`:
+`POST /cotizaciones` devuelve una vista previa transitoria. Al confirmar compra, se envían únicamente cliente, vehículos, período y modalidad: el backend vuelve a comprobar elegibilidad y recalcúla los importes dentro de la transacción. Nunca confía en montos enviados por el navegador.
 
-- `GET /clientes?q=&page=1&limit=10`: búsqueda parcial en RUT, nombre e ID; `limit` máximo 50. RUT se guarda canónicamente como `12345678-5`, pero la consulta acepta las formas `12.345.678-5`, `12345678-5` y `123456785`.
-- `GET /clientes/:id`: ficha, municipalidad y cantidad de vehículos.
-- `GET /clientes/:id/vehiculos?periodo=2026`: vehículos y estado del permiso calculado desde compra/cuotas.
-- `GET /clientes/:id/compras`: compras del cliente con totales, saldo, cuotas y detalle histórico; respeta el alcance del rol.
-- `GET/POST /tarifas`, `PUT /tarifas/:id`, `PATCH /tarifas/:id/estado`: mantenedor de tarifas.
-- `GET/POST /cargos`, `PUT /cargos/:id`, `PATCH /cargos/:id/estado`: mantenedor de cargos; desactivar usa `activo:false`.
-- `POST /tarifas/calcular`: vista previa sin persistencia; valida elegibilidad y devuelve desglose/total.
+## Persistencia e integridad
 
-Los clientes solo pueden consultar su propio cliente; si intentan consultar otro ID reciben 403. Los funcionarios solo ven clientes de su municipalidad. Los administradores pueden consultar todos. Los errores responden `{ "codigo", "mensaje", "detalle" }`.
+- PostgreSQL guarda todos los datos de negocio. La cotización actual es transitoria; las tablas de cotizaciones históricas de migraciones anteriores se conservan por compatibilidad, pero no participan del flujo nuevo.
+- `Compra`, `DetalleCompraVehiculo`, `CargoAplicado`, `Cuota` y `Pago` conservan totales y datos usados al confirmar. Las compras y pagos no se borran en cascada. FKs de cliente, municipalidad, creador y registrador son restrictivas.
+- `Pago` es el comprobante: tiene folio único en BD y relación única con la cuota. Cada pago genera un folio y un PDF derivados de los datos persistidos.
+- Los montos CLP son `INTEGER`. Las cuotas se calculan como `floor(total / 2)` y `total - cuota1`.
+- Un índice único parcial de PostgreSQL impide dos detalles activos para el mismo vehículo/período. `Idempotency-Key`, el bloqueo `FOR UPDATE` y la unicidad de cuota impiden doble pago; el reintento duplicado responde 409.
+- La compra recalcula y crea detalles, cargos aplicados y cuotas en una transacción. El pago bloquea cuota y compra, registra el pago, marca cuota y actualiza saldo/estado en una transacción.
+- Migraciones nuevas son aditivas. No edites una migración ya aplicada.
 
-El servicio reusable `ClientesService.validarVehiculosDelCliente(clienteId, vehiculoIds, periodo, usuarioId?)` rechaza listas vacías/repetidas y vehículos inexistentes, ajenos o con compra activa. La pertenencia ajena devuelve 403; conflictos de compra devuelven 409. El cuarto argumento opcional sirve para registrar `usuario_id` cuando lo invoque la cotización o compra.
-
-## Compras y cuotas modeladas para este módulo
-
-`Compra` conserva el estado y los montos históricos; `DetalleCompraVehiculo` guarda los montos por vehículo y período; `Cuota` guarda cada vencimiento y pago. La consulta de vehículos obtiene cliente, vehículos, municipalidad, detalles, compra y estado de cuotas mediante una sola operación anidada de Prisma. El estado de la compra en esta etapa se lee; la transición automática a partir de pagos se implementará en el módulo 3.3.
-
-Regla futura, documentada para 3.3: en `DOS_CUOTAS`, la primera cuota será `totalCLP / 2` con división entera; la segunda será `totalCLP - cuota1`. El seed usa la regla y deja una compra pagada (ambas cuotas pagadas) y una parcialmente pagada (cuota 1 pagada, cuota 2 pendiente).
-
-La migración inicial incluye el índice único parcial de PostgreSQL que impide dos detalles activos para el mismo vehículo y período. La migración 3.2 es posterior y aditiva. Las pruebas Jest/Supertest usan Prisma simulado; no requieren PostgreSQL. Ejecutar con `npm test`.
-
-`LogService` usa Pino y emite eventos JSON con operación, fecha ISO y `usuario_id`. Redacta claves `password`, `token` y `authorization`. No se pasan credenciales, tokens ni cabeceras al logger.
-
-## Tarifas y cargos (módulo 3.2)
-
-La nueva migración incremental `202611280001_valores_cargos` agrega `TarifaPermiso`, `CargoAdicional`, `CargoAplicado` y sus enums/índices; la migración inicial ya aplicada se mantiene intacta. `CargoAplicado` queda disponible para la copia histórica futura, pero este módulo no lo escribe.
-
-La vista previa usa solo tarifas activas de la categoría exacta del vehículo y cargos activos cuya vigencia incluye la fecha del cálculo, en la municipalidad del vehículo. Un porcentaje se aplica al valor base y se redondea con `Math.round`; el total queda limitado a cero. Los seed de 2026 incluyen dos categorías por municipalidad, cargos fijos, porcentuales, descuento, inactivo y vencido. Las compras de prueba se asignan a Jorge para mantener los tres vehículos de María disponibles para previsualizar.
-
-Para verificar los casos de cálculo, ejecuta `npm test` (tests unitarios en `src/services/valores.service.spec.ts`): base sin cargos, fijo, porcentaje/redondeo, descuento, filtro por estado/vigencia, tarifa inexistente (409) y total mínimo cero. Las rutas, roles, duplicado 409, CRUD lógico y vista previa de dos vehículos están ilustradas en `requests.http` y cubiertas parcialmente por Supertest.
-
-Las solicitudes manuales listas para REST Client están en [`requests.http`](requests.http). En una base vacía los primeros dos clientes tienen ID 1 y 2; si los IDs existentes son distintos, actualiza `@clienteId` y `@otroClienteId` luego de consultar la búsqueda de clientes.
+Las solicitudes de demostración y sus valores de ejemplo están en [`requests.http`](requests.http). Ajusta los IDs de cliente/vehículo si tu BD no es nueva.

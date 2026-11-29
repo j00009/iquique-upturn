@@ -84,12 +84,12 @@ export class ValoresService {
     return result;
   }
 
-  async calcularValorVehiculo(vehiculo: VehiculoCalculo, periodo: number, fecha: Date) {
-    const tarifa = await this.db.tarifaPermiso.findFirst({ where: {
+  async calcularValorVehiculo(vehiculo: VehiculoCalculo, periodo: number, fecha: Date, db: PrismaClient | Prisma.TransactionClient = this.db) {
+    const tarifa = await db.tarifaPermiso.findFirst({ where: {
       municipalidadId: vehiculo.municipalidadId, periodo, categoria: vehiculo.tipo, activo: true,
     } });
     if (!tarifa) throw new AppError(409, `No hay tarifa configurada para ${vehiculo.tipo} en el período ${periodo}.`);
-    const cargos = await this.db.cargoAdicional.findMany({ where: {
+    const cargos = await db.cargoAdicional.findMany({ where: {
       municipalidadId: vehiculo.municipalidadId,
       activo: true,
       vigenciaDesde: { lte: fecha },

@@ -50,9 +50,23 @@ describe('ComprobanteService', () => {
     for (const texto of [json.folio, ...importesVehiculos, pesos(json.totalCompraCLP), pesos(json.montoPagadoCLP), pesos(json.saldoCLP), 'Cuota 1 de 2']) {
       expect(textoPdf).toContain(texto);
     }
+    expect(textoPdf).not.toMatch(/password|token|eyJhbGci/i);
     expect(json.saldoCLP).toBe(5000);
     expect(json.vehiculos[0]!.totalCLP).toBe(5000);
     expect(textoPdf).toContain('Saldo');
+  });
+
+  test('deniega JSON, historial y PDF a un cliente que no es dueño de la compra', async () => {
+    const db: any = {
+      pago: { findUnique: jest.fn().mockResolvedValue({ id: 7, compra: { clienteId: 1, municipalidadId: 1 } }) },
+      compra: { findUnique: jest.fn().mockResolvedValue({ id: 90, clienteId: 1, municipalidadId: 1, pagos: [{ id: 7 }] }) },
+    };
+    const service = new ComprobanteService(db, new LogService());
+    const otroCliente = { id: 4, correo: 'otro@example.cl', rol: 'CLIENTE' as const, clienteId: 2, municipalidadId: 1 };
+
+    await expect(service.armar(7, otroCliente)).rejects.toMatchObject({ codigo: 403 });
+    await expect(service.listarCompra(90, otroCliente)).rejects.toMatchObject({ codigo: 403 });
+    await expect(service.generarPdf(7, otroCliente)).rejects.toMatchObject({ codigo: 403 });
   });
 });
 

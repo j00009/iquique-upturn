@@ -20,7 +20,7 @@ export class ComprasController {
     if (!key || key.length < 8 || key.length > 128) {
       throw new AppError(400, 'Debe enviar un Idempotency-Key de entre 8 y 128 caracteres.');
     }
-    res.status(201).json(await this.service.crearCompra(parsed.data.cotizacionId, parsed.data.modalidad, key, this.user(req)));
+    res.status(201).json(await this.service.crearCompra(parsed.data, key, this.user(req)));
   };
 
   obtener = async (req: Request, res: Response) => {

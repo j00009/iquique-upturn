@@ -11,10 +11,6 @@ import { LogService } from './log.service';
 import { ValoresService } from './valores.service';
 import type { UsuarioAutenticado } from '../types/usuario-autenticado';
 
-const cotizacionInclude = {
-  vehiculos: { orderBy: { id: 'asc' as const } },
-} satisfies Prisma.CotizacionInclude;
-
 const compraInclude = {
   detalles: {
     orderBy: { id: 'asc' as const },
@@ -74,22 +70,18 @@ export class ComprasService {
         descuentos: v.descuentos as unknown as Prisma.InputJsonValue,
       };
     });
-    const cotizacion = await this.db.cotizacion.create({
-      data: {
-        clienteId: input.clienteId,
-        municipalidadId: cliente.municipalidadId,
-        periodo: input.periodo,
-        creadaPorId: user.id,
-        expiraEn: new Date(fecha.getTime() + 15 * 60 * 1000),
-        vehiculos: { create: detalles },
-      },
-      include: cotizacionInclude,
-    });
     this.logs.info('cotizaciones.crear', user.id);
-    return this.serializarCotizacion(cotizacion);
+    return {
+      clienteId: input.clienteId,
+      municipalidadId: cliente.municipalidadId,
+      periodo: input.periodo,
+      fechaCalculo: fecha.toISOString(),
+      vehiculos: detalles,
+      totalCLP: detalles.reduce((sum, detalle) => sum + detalle.totalCLP, 0),
+    };
   }
 
-  async crearCompra(cotizacionId: number, modalidad: ModalidadPago, idempotencyKey: string, user: UsuarioAutenticado) {
+  async crearCompra(input: { clienteId: number; vehiculoIds: number[]; periodo: number; modalidad: ModalidadPago }, idempotencyKey: string, user: UsuarioAutenticado) {
     try {
       const compra = await this.db.$transaction(async (tx) => {
         const existente = await tx.compra.findUnique({
@@ -98,61 +90,57 @@ export class ComprasService {
         });
         if (existente) {
           this.validarAccesoCompra(existente, user);
+          this.validarReintentoCompra(existente, input);
           return existente;
         }
 
-        const cotizacion = await tx.cotizacion.findUnique({ where: { id: cotizacionId }, include: cotizacionInclude });
-        if (!cotizacion) throw new AppError(404, 'No se encontró la cotización.');
-        await this.validarAccesoCliente(tx, cotizacion.clienteId, user);
-        if (cotizacion.expiraEn <= new Date()) throw new AppError(409, 'La cotización expiró. Solicite una nueva.');
-        if (cotizacion.usada) throw new AppError(409, 'La cotización ya fue utilizada.');
-
-        await this.clientes.validarVehiculosDelCliente(
-          cotizacion.clienteId,
-          cotizacion.vehiculos.map((v) => v.vehiculoId),
-          cotizacion.periodo,
-          user.id,
-          tx,
-        );
-
-        // Claim the quote inside this transaction so concurrent requests cannot spend it twice.
-        const claim = await tx.cotizacion.updateMany({ where: { id: cotizacion.id, usada: false, expiraEn: { gt: new Date() } }, data: { usada: true } });
-        if (claim.count !== 1) throw new AppError(409, 'La cotización expiró o ya fue utilizada.');
-
-        const totalCLP = cotizacion.vehiculos.reduce((sum, row) => sum + row.totalCLP, 0);
-        const cuotas = modalidad === ModalidadPago.TOTAL
+        const cliente = await this.validarAccesoCliente(tx, input.clienteId, user);
+        await this.clientes.validarVehiculosDelCliente(input.clienteId, input.vehiculoIds, input.periodo, user.id, tx);
+        const vehiculos = await tx.vehiculo.findMany({
+          where: { id: { in: input.vehiculoIds }, clienteId: input.clienteId },
+          select: { id: true, patente: true, tipo: true, marca: true, modelo: true, anio: true, municipalidadId: true },
+        });
+        if (vehiculos.length !== input.vehiculoIds.length) throw new AppError(409, 'Los vehículos cambiaron desde la cotización. Cotice nuevamente.');
+        const fechaCalculo = new Date();
+        const calculados = await Promise.all(vehiculos.map((vehiculo) => this.valores.calcularValorVehiculo(vehiculo, input.periodo, fechaCalculo, tx)));
+        const porId = new Map(calculados.map((vehiculo) => [vehiculo.vehiculoId, vehiculo]));
+        const detalles = input.vehiculoIds.map((vehiculoId) => {
+          const valor = porId.get(vehiculoId);
+          if (!valor) throw new AppError(409, 'Los vehículos cambiaron desde la cotización. Cotice nuevamente.');
+          return {
+            vehiculoId: valor.vehiculoId,
+            patente: valor.patente,
+            tipo: valor.tipo,
+            periodo: input.periodo,
+            valorBaseCLP: valor.valorBaseCLP,
+            totalCargosCLP: valor.totalCargosCLP,
+            totalDescuentosCLP: valor.totalDescuentosCLP,
+            totalCLP: valor.totalCLP,
+            cargosAplicados: { create: [...valor.cargos, ...valor.descuentos].map((cargo) => ({
+              descripcion: cargo.descripcion,
+              naturaleza: cargo.naturaleza,
+              tipo: cargo.tipo,
+              valor: cargo.valor,
+              montoCLP: cargo.montoCLP,
+            })) },
+          };
+        });
+        const totalCLP = detalles.reduce((sum, detalle) => sum + detalle.totalCLP, 0);
+        const cuotas = input.modalidad === ModalidadPago.TOTAL
           ? [{ numero: 1, montoCLP: totalCLP }]
           : [{ numero: 1, montoCLP: Math.floor(totalCLP / 2) }, { numero: 2, montoCLP: totalCLP - Math.floor(totalCLP / 2) }];
         const creada = await tx.compra.create({
           data: {
-            clienteId: cotizacion.clienteId,
-            municipalidadId: cotizacion.municipalidadId,
-            periodo: cotizacion.periodo,
-            modalidad,
+            clienteId: input.clienteId,
+            municipalidadId: cliente.municipalidadId,
+            periodo: input.periodo,
+            modalidad: input.modalidad,
             estado: EstadoCompra.PENDIENTE_DE_PAGO,
             totalCLP,
             montoPagadoCLP: 0,
             creadaPorId: user.id,
             idempotencyKey,
-            detalles: { create: cotizacion.vehiculos.map((row) => ({
-              vehiculoId: row.vehiculoId,
-              patente: row.patente,
-              tipo: row.tipo,
-              periodo: cotizacion.periodo,
-              valorBaseCLP: row.valorBaseCLP,
-              totalCargosCLP: row.totalCargosCLP,
-              totalDescuentosCLP: row.totalDescuentosCLP,
-              totalCLP: row.totalCLP,
-              cargosAplicados: {
-                create: [...this.leerCargos(row.cargos), ...this.leerCargos(row.descuentos)].map((cargo) => ({
-                  descripcion: cargo.descripcion,
-                  naturaleza: cargo.naturaleza,
-                  tipo: cargo.tipo,
-                  valor: cargo.valor,
-                  montoCLP: cargo.montoCLP,
-                })),
-              },
-            })) },
+            detalles: { create: detalles },
             cuotas: { create: cuotas },
           },
           include: compraInclude,
@@ -169,6 +157,7 @@ export class ComprasService {
         });
         if (existente) {
           this.validarAccesoCompra(existente, user);
+          this.validarReintentoCompra(existente, input);
           this.logs.info('compras.idempotente', user.id);
           return this.serializarCompra(existente);
         }
@@ -214,28 +203,17 @@ export class ComprasService {
     if (user.rol === 'FUNCIONARIO' && user.municipalidadId !== compra.municipalidadId) throw new AppError(403, 'Solo puede acceder a compras de su municipalidad.');
   }
 
-  private leerCargos(value: Prisma.JsonValue): Array<{ descripcion: string; naturaleza: 'CARGO' | 'DESCUENTO'; tipo: 'MONTO_FIJO' | 'PORCENTAJE'; valor: number; montoCLP: number }> {
-    if (!Array.isArray(value)) return [];
-    return value.filter((item): item is Prisma.JsonObject => typeof item === 'object' && item !== null && !Array.isArray(item)).map((item) => ({
-      descripcion: String(item.descripcion),
-      naturaleza: item.naturaleza as 'CARGO' | 'DESCUENTO',
-      tipo: item.tipo as 'MONTO_FIJO' | 'PORCENTAJE',
-      valor: Number(item.valor),
-      montoCLP: Number(item.montoCLP),
-    }));
-  }
-
-  private serializarCotizacion(cotizacion: Prisma.CotizacionGetPayload<{ include: typeof cotizacionInclude }>) {
-    return {
-      id: cotizacion.id,
-      clienteId: cotizacion.clienteId,
-      periodo: cotizacion.periodo,
-      creadaEn: cotizacion.creadaEn,
-      expiraEn: cotizacion.expiraEn,
-      usada: cotizacion.usada,
-      vehiculos: cotizacion.vehiculos.map((v) => ({ ...v, cargos: v.cargos, descuentos: v.descuentos })),
-      totalCLP: cotizacion.vehiculos.reduce((sum, v) => sum + v.totalCLP, 0),
-    };
+  private validarReintentoCompra(
+    existente: { clienteId: number; periodo: number; modalidad: ModalidadPago; detalles: Array<{ vehiculoId: number }> },
+    input: { clienteId: number; vehiculoIds: number[]; periodo: number; modalidad: ModalidadPago },
+  ): void {
+    const vehiculosExistentes = existente.detalles.map((detalle) => detalle.vehiculoId).sort((a, b) => a - b);
+    const vehiculosSolicitados = [...input.vehiculoIds].sort((a, b) => a - b);
+    if (existente.clienteId !== input.clienteId || existente.periodo !== input.periodo || existente.modalidad !== input.modalidad
+      || vehiculosExistentes.length !== vehiculosSolicitados.length
+      || vehiculosExistentes.some((id, index) => id !== vehiculosSolicitados[index])) {
+      throw new AppError(409, 'La clave de idempotencia ya se utilizó para otra compra.');
+    }
   }
 
   private serializarCompra(compra: Prisma.CompraGetPayload<{ include: typeof compraInclude }>) {

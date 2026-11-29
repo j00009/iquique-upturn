@@ -24,12 +24,10 @@ export interface VehiculoCotizacion {
 }
 
 export interface CotizacionApi {
-  id: number;
   clienteId: number;
   periodo: number;
-  creadaEn: string;
-  expiraEn: string;
-  usada: boolean;
+  municipalidadId?: number;
+  fechaCalculo: string;
   vehiculos: VehiculoCotizacion[];
   totalCLP: number;
 }
