@@ -10,8 +10,12 @@ import { LoginPage } from './pages/login/login';
 import { ClientesPage } from './pages/clientes/clientes';
 import { ClienteDetallePage } from './pages/cliente-detalle/cliente-detalle';
 import { authGuard } from './guards/auth.guard';
+import { clienteFichaGuard } from './guards/cliente-ficha.guard';
 import { CotizacionPage } from './pages/cotizacion/cotizacion';
 import { CompraPage } from './pages/compra/compra';
+import { AccesoDenegadoPage } from './pages/acceso-denegado/acceso-denegado';
+import { NoEncontradoPage } from './pages/no-encontrado/no-encontrado';
+import { roleGuard } from './guards/role.guard';
 
 export const routes: Routes = [
   { path: '', component: Inicio, title: 'Inicio' },
@@ -22,9 +26,14 @@ export const routes: Routes = [
   { path: 'comprobante/:pagoId', component: Comprobante, title: 'Comprobante' },
   { path: 'historial', component: Historial, title: 'Historial de pagos' },
   { path: 'login', component: LoginPage, title: 'Iniciar sesión' },
-  { path: 'clientes', component: ClientesPage, canActivate: [authGuard], title: 'Clientes' },
-  { path: 'clientes/:id', component: ClienteDetallePage, canActivate: [authGuard], title: 'Ficha de cliente' },
+  { path: 'clientes', component: ClientesPage, canActivate: [roleGuard], data: { roles: ['ADMIN', 'FUNCIONARIO'] }, title: 'Clientes' },
+  { path: 'clientes/:id', component: ClienteDetallePage, canActivate: [clienteFichaGuard], title: 'Ficha de cliente' },
   { path: 'cotizacion', component: CotizacionPage, canActivate: [authGuard], title: 'Cotización' },
   { path: 'compras/:id', component: CompraPage, canActivate: [authGuard], title: 'Detalle de compra' },
-  { path: '**', redirectTo: '' },
+  { path: 'mis-compras', loadComponent: () => import('./pages/mis-compras/mis-compras').then((page) => page.MisComprasPage), canActivate: [roleGuard], data: { roles: ['CLIENTE'] }, title: 'Mis compras' },
+  { path: 'administracion/tarifas', loadComponent: () => import('./pages/tarifas/tarifas').then((page) => page.TarifasPage), canActivate: [roleGuard], data: { roles: ['ADMIN', 'FUNCIONARIO'] }, title: 'Tarifas' },
+  { path: 'administracion/cargos', loadComponent: () => import('./pages/cargos/cargos').then((page) => page.CargosPage), canActivate: [roleGuard], data: { roles: ['ADMIN', 'FUNCIONARIO'] }, title: 'Cargos adicionales' },
+  { path: 'administracion/calculo', loadComponent: () => import('./pages/calculo/calculo').then((page) => page.CalculoPage), canActivate: [roleGuard], data: { roles: ['ADMIN', 'FUNCIONARIO'] }, title: 'Vista previa de cálculo' },
+  { path: 'acceso-denegado', component: AccesoDenegadoPage, title: 'Acceso denegado' },
+  { path: '**', component: NoEncontradoPage, title: 'Página no encontrada' },
 ];

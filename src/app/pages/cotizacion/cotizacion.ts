@@ -31,7 +31,7 @@ export class CotizacionPage {
     const state = history.state as { cotizacion?: CotizacionApi };
     if (state?.cotizacion) this.cotizacion.set(state.cotizacion);
     if (!this.cotizacion()) {
-      void this.router.navigate(['/clientes']);
+      void this.router.navigate(['/']);
       return;
     }
   }

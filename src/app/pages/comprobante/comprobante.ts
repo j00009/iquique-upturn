@@ -7,6 +7,7 @@ import { Pago } from '../../models/pago';
 import { AlertService } from '../../services/alert';
 import { ComprobantesApiService } from '../../services/comprobantes-api';
 import { Pagos } from '../../services/pagos';
+import { AuthService } from '../../services/auth';
 
 @Component({
   selector: 'app-comprobante',
@@ -20,6 +21,7 @@ export class Comprobante {
   private readonly pagosLocal = inject(Pagos);
   private readonly api = inject(ComprobantesApiService);
   private readonly alerts = inject(AlertService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pagoId = this.route.snapshot.paramMap.get('pagoId') ?? '';
@@ -27,6 +29,8 @@ export class Comprobante {
   readonly pagoLocal = signal<Pago | undefined>(undefined);
   readonly cargando = signal(true);
   readonly descargando = signal(false);
+  readonly compraId = signal<number | null>(Number.isSafeInteger(Number(history.state?.compraId)) && Number(history.state?.compraId) > 0 ? Number(history.state.compraId) : null);
+  readonly destino = this.auth.usuario()?.rol === 'CLIENTE' ? '/mis-compras' : '/clientes';
 
   ngOnInit(): void {
     const id = Number(this.pagoId);

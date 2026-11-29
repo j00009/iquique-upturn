@@ -1,0 +1,22 @@
+<section class="pagina pagina--ancha mis-compras" aria-labelledby="mis-compras-title">
+  <div class="page-heading">
+    <div><p class="eyebrow">Área de cliente</p><h1 id="mis-compras-title">Mis compras</h1><p class="pagina__intro">Consulta el estado, cuotas, pagos y comprobantes de tus permisos.</p></div>
+    <a class="boton" [routerLink]="['/clientes', clienteId]">Iniciar una compra</a>
+  </div>
+
+  @if (!cargado()) { <p role="status">Cargando tus compras…</p> }
+  @else if (error()) { <p class="aviso aviso--error" role="alert">No pudimos cargar tus compras. Intenta nuevamente.</p> }
+  @else if (!compras().length) { <p class="empty-state">Todavía no tienes compras registradas. Puedes revisar tus vehículos e iniciar una compra.</p> }
+  @else {
+    <div class="compra-lista">
+      @for (compra of compras(); track compra.id) {
+        <article class="compra-card">
+          <header><div><p class="eyebrow">Período {{ compra.periodo }} · {{ compra.creadaEn | date:'dd/MM/yyyy' }}</p><h2>Compra {{ compra.id }}</h2></div><span class="estado-chip">{{ estado(compra.estado) }}</span></header>
+          <p>Vehículos: {{ patentes(compra) }}</p>
+          <dl><div><dt>Total</dt><dd>{{ compra.totalCLP | currency:'CLP':'symbol':'1.0-0' }}</dd></div><div><dt>Pagado</dt><dd>{{ compra.montoPagadoCLP | currency:'CLP':'symbol':'1.0-0' }}</dd></div><div><dt>Saldo</dt><dd>{{ compra.saldoCLP | currency:'CLP':'symbol':'1.0-0' }}</dd></div></dl>
+          <a class="boton boton--secundario" [routerLink]="['/compras', compra.id]">Ver compra, cuotas y comprobantes</a>
+        </article>
+      }
+    </div>
+  }
+</section>

@@ -26,6 +26,14 @@ export class ComprasApiService {
     return this.http.get<CompraApi>(`${this.base}/compras/${id}`);
   }
 
+  listarCliente(clienteId: number) {
+    return this.http.get<CompraApi[]>(`${this.base}/clientes/${clienteId}/compras`);
+  }
+
+  estadoCompra(id: number) {
+    return this.http.get<{ estado: CompraApi['estado']; total: number; pagado: number; saldo: number; cuotas: CompraApi['cuotas'] }>(`${this.base}/compras/${id}/estado`);
+  }
+
   pagarCuota(compraId: number, numero: number, montoCLP: number, idempotencyKey: string) {
     const headers = new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
     return this.http.post<PagoApi>(`${this.base}/compras/${compraId}/cuotas/${numero}/pagar`, { montoCLP }, { headers });

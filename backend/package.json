@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "verificar:evidencias": "tsx scripts/verificar-evidencias.ts",
     "test": "jest --runInBand"
   },
   "prisma": {

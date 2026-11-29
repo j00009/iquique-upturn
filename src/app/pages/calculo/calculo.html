@@ -1,0 +1,33 @@
+<section class="pagina pagina--ancha valores-admin" aria-labelledby="calculo-title">
+  <div class="page-heading"><div><p class="eyebrow">Administración municipal</p><h1 id="calculo-title">Vista previa de cálculo</h1><p class="pagina__intro">El servidor obtiene la tarifa y aplica cargos o descuentos vigentes para un vehículo.</p></div></div>
+  <section class="panel-form" aria-labelledby="calculo-form-title"><h2 id="calculo-form-title">Seleccionar vehículo</h2>
+    @if (!cargado()) { <p role="status">Cargando clientes…</p> }
+    @else if (error() && !clientes().length) { <p class="aviso aviso--error" role="alert">No pudimos cargar los clientes disponibles.</p> }
+    @else {
+      <form [formGroup]="form" (ngSubmit)="calcular()" novalidate>
+        <div class="form-grid">
+          <div class="campo"><label for="calculo-cliente">Cliente</label><select id="calculo-cliente" formControlName="clienteId" (change)="cambioCliente()"><option [ngValue]="0">Selecciona un cliente</option>@for (cliente of clientes(); track cliente.id) { <option [ngValue]="cliente.id">{{ cliente.nombre }} · {{ cliente.rut }} · {{ cliente.municipalidad }}</option> }</select>@if (form.controls.clienteId.touched && form.controls.clienteId.invalid) { <p class="campo__error">Selecciona un cliente.</p> }</div>
+          <div class="campo"><label for="calculo-vehiculo">Vehículo elegible</label><select id="calculo-vehiculo" formControlName="vehiculoId" [disabled]="consultandoVehiculos()"><option [ngValue]="0">Selecciona un vehículo</option>@for (vehiculo of vehiculos(); track vehiculo.id) { <option [ngValue]="vehiculo.id">{{ vehiculo.patente }} · {{ vehiculo.tipo }} · {{ vehiculo.marca || '' }} {{ vehiculo.modelo || '' }}</option> }</select>@if (form.controls.vehiculoId.touched && form.controls.vehiculoId.invalid) { <p class="campo__error">Selecciona un vehículo.</p> }@if (form.controls.clienteId.value && !consultandoVehiculos() && !vehiculos().length) { <p class="campo__error">El cliente no tiene vehículos elegibles para este período.</p> }</div>
+          <div class="campo"><label for="calculo-periodo">Período</label><input id="calculo-periodo" type="number" min="2000" step="1" formControlName="periodo">@if (form.controls.periodo.touched && form.controls.periodo.invalid) { <p class="campo__error">Ingresa un período válido.</p> }</div>
+        </div>
+        <button class="boton" type="submit" [disabled]="form.invalid || loading.cargando() > 0 || consultandoVehiculos()">{{ loading.cargando() > 0 ? 'Calculando…' : 'Calcular vista previa' }}</button>
+      </form>
+    }
+  </section>
+
+  @if (tarifaFaltante()) { <p class="aviso aviso--error" role="alert">No hay tarifa configurada para este tipo de vehículo y período. <a routerLink="/administracion/tarifas">Crear una tarifa</a>.</p> }
+  @else if (error() && calculo() === null && cargado()) { <p class="aviso aviso--error" role="alert">No fue posible calcular el valor. Revisa que el vehículo siga elegible y que tenga una tarifa.</p> }
+
+  @if (calculo(); as resultado) {
+    @for (vehiculo of resultado.vehiculos; track vehiculo.vehiculoId) {
+      <article class="panel-form"><h2>{{ vehiculo.patente }} · {{ vehiculo.tipo }} · período {{ resultado.periodo }}</h2>
+        <dl class="breakdown"><div><dt>Valor base</dt><dd>{{ clp(vehiculo.valorBaseCLP) }}</dd></div>
+          @for (cargo of vehiculo.cargos; track $index) { <div><dt>Cargo: {{ cargo.descripcion }}</dt><dd>+ {{ clp(cargo.montoCLP) }}</dd></div> }
+          @for (descuento of vehiculo.descuentos; track $index) { <div><dt>Descuento: {{ descuento.descripcion }}</dt><dd>− {{ clp(descuento.montoCLP) }}</dd></div> }
+          <div><dt>Total</dt><dd>{{ clp(vehiculo.totalCLP) }}</dd></div>
+        </dl>
+      </article>
+    }
+    <aside class="total-card"><span>Total</span><strong>{{ clp(resultado.totalCLP) }}</strong></aside>
+  }
+</section>

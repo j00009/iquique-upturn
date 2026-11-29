@@ -8,9 +8,7 @@ export const rutBusquedaValidator: ValidatorFn = (control: AbstractControl): Val
   const valor = String(control.value ?? '').trim();
   // Las búsquedas numéricas también pueden ser fragmentos del ID de cliente.
   if (!valor) return null;
-  if (/^\d+$/.test(valor)) {
-    return valor.length >= 8 ? (validarRut(valor) ? null : { rutInvalido: true }) : null;
-  }
-  if (!/[.\-]/.test(valor)) return null;
-  return validarRut(valor) ? null : { rutInvalido: true };
+  if (/^\d+$/.test(valor)) return valor.length >= 8 && !validarRut(valor) ? { rutInvalido: true } : null;
+  const pareceRut = /^[\d.]{7,12}-[\dkK]$/.test(valor) || /^\d{7,8}[kK]$/.test(valor);
+  return pareceRut && !validarRut(valor) ? { rutInvalido: true } : null;
 };

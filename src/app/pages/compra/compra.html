@@ -31,7 +31,7 @@
       <h2 id="receipts-title">Comprobantes de esta compra</h2>
       @if (comprobantes().length) {
         <ul class="receipt-list">@for (comprobante of comprobantes(); track comprobante.pagoId) {
-          <li><span><strong>{{ comprobante.folio }}</strong>@if (comprobante.cuota; as cuota) { · Cuota {{ cuota.numero }} de {{ cuota.total }}}</span><a class="boton boton--secundario boton--pequeno" [routerLink]="['/comprobante', comprobante.pagoId]">Ver comprobante</a></li>
+          <li><span><strong>{{ comprobante.folio }}</strong>@if (comprobante.cuota; as cuota) { · Cuota {{ cuota.numero }} de {{ cuota.total }}}</span><a class="boton boton--secundario boton--pequeno" [routerLink]="['/comprobante', comprobante.pagoId]" [state]="{ compraId: c.id }">Ver comprobante</a></li>
         }</ul>
       } @else { <p>Aún no hay pagos registrados.</p> }
     </section>

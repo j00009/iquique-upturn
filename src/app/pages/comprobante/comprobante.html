@@ -39,7 +39,8 @@
     <div class="acciones no-imprimir">
       <button type="button" class="boton" [disabled]="descargando()" (click)="descargar()">{{ descargando() ? 'Descargando…' : 'Descargar PDF' }}</button>
       <button type="button" class="boton boton--secundario" (click)="imprimir()">Imprimir comprobante</button>
-      <a class="boton boton--secundario" routerLink="/clientes">Volver a clientes</a>
+      @if (compraId(); as id) { <a class="boton boton--secundario" [routerLink]="['/compras', id]">Volver a compra</a> }
+      @else { <a class="boton boton--secundario" [routerLink]="destino">Volver</a> }
     </div>
   } @else if (pagoLocal(); as p) {
     <article class="comprobante">

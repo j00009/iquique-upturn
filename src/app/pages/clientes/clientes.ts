@@ -27,6 +27,7 @@ export class ClientesPage {
   readonly limit = 10;
   readonly form = this.fb.nonNullable.group({ q: ['', rutBusquedaValidator] });
   maxPage(): number { return Math.max(1, Math.ceil(this.total() / this.limit)); }
+  get esCliente(): boolean { return this.auth.usuario()?.rol === 'CLIENTE'; }
 
   ngOnInit(): void { this.buscar(); }
 

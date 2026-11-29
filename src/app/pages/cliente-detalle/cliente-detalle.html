@@ -1,5 +1,5 @@
 <section class="pagina pagina--ancha detalle-cliente" aria-labelledby="detalle-title">
-  <nav class="breadcrumb" aria-label="Ruta de navegación"><a routerLink="/clientes">Clientes</a><span aria-hidden="true">/</span><span>Ficha</span></nav>
+  <nav class="breadcrumb" aria-label="Ruta de navegación"><a [routerLink]="esCliente ? '/mis-compras' : '/clientes'">{{ esCliente ? 'Mis compras' : 'Clientes' }}</a><span aria-hidden="true">/</span><span>Ficha</span></nav>
   <div class="page-heading">
     <div><p class="eyebrow">Ficha de cliente</p><h1 id="detalle-title">{{ cliente()?.nombre || 'Cliente' }}</h1></div>
     <button class="boton boton--secundario" type="button" (click)="cerrarSesion()">Cerrar sesión</button>
@@ -27,5 +27,5 @@
       }</tbody>
     </table></div>
   } @else if (cargado()) { <p class="empty-state">Este cliente no tiene vehículos registrados.</p> }
-  <div class="detail-actions"><a class="boton boton--secundario" routerLink="/clientes">Volver a clientes</a><button class="boton" type="button" [disabled]="seleccionados().length === 0 || cotizando()" (click)="cotizar()">{{ cotizando() ? 'Cotizando…' : 'Cotizar' }}</button></div>
+  <div class="detail-actions"><a class="boton boton--secundario" [routerLink]="esCliente ? '/mis-compras' : '/clientes'">{{ esCliente ? 'Volver a mis compras' : 'Volver a clientes' }}</a><button class="boton" type="button" [disabled]="seleccionados().length === 0 || cotizando()" (click)="cotizar()">{{ cotizando() ? 'Cotizando…' : 'Cotizar' }}</button></div>
 </section>

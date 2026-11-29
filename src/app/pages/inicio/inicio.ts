@@ -1,15 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth';
 
 type Situacion = 'vehicle' | 'business' | 'family';
 interface TramiteHome { titulo: string; descripcion: string; dato: string; boton: string; }
 
 @Component({
   selector: 'app-inicio',
+  imports: [RouterLink],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Inicio {
+  private readonly auth = inject(AuthService);
   readonly situacion = signal<Situacion>('vehicle');
   readonly busqueda = signal('');
   readonly feriadoTexto = signal('[Nombre y fecha del próximo feriado, según el calendario nacional]');
@@ -36,6 +41,12 @@ export class Inicio {
     if (titulo.toLocaleLowerCase('es').includes('farmacia')) return 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z';
     if (titulo.toLocaleLowerCase('es').includes('aseo')) return 'M4 20h16M7 16l2-8h6l2 8M10 8V4h4v4M9 12h6';
     return 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z';
+  }
+
+  rutaPermiso(): string {
+    const usuario = this.auth.usuario();
+    if (!usuario) return '/login';
+    return usuario.rol === 'CLIENTE' && usuario.clienteId ? `/clientes/${usuario.clienteId}` : '/clientes';
   }
 
   buscar(): void {

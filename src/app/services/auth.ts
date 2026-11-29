@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { firstValueFrom, Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { UsuarioSesion } from '../models/api';
 
@@ -26,6 +26,17 @@ export class AuthService {
   token(): string | null { return localStorage.getItem(this.tokenKey); }
   usuario(): UsuarioSesion | null { return this.usuarioActual(); }
   autenticado(): boolean { return this.token() !== null; }
+
+  async restaurarSesion(): Promise<void> {
+    if (!this.token()) return;
+    try {
+      const respuesta = await firstValueFrom(this.http.get<{ usuario: UsuarioSesion }>(`${environment.apiUrl}/auth/me`));
+      this.usuarioActual.set(respuesta.usuario);
+    } catch {
+      localStorage.removeItem(this.tokenKey);
+      this.usuarioActual.set(null);
+    }
+  }
 
   cerrarSesion(redirigir = true): void {
     localStorage.removeItem(this.tokenKey);

@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { ComprasApiService } from '../../services/compras-api';
 import { CompraApi, ComprobanteApi } from '../../models/compras';
@@ -16,6 +17,7 @@ import { ClientesApiService } from '../../services/clientes-api';
 })
 export class CompraPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(ComprasApiService);
   private readonly clientesApi = inject(ClientesApiService);
   private readonly comprobantesApi = inject(ComprobantesApiService);
@@ -27,6 +29,7 @@ export class CompraPage {
   readonly cargado = signal(false);
   readonly cuotaEnPago = signal<number | null>(null);
   readonly municipalidad = signal('');
+  private readonly clavesIdempotencia = new Map<number, string>();
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -55,15 +58,25 @@ export class CompraPage {
     if (!compra || !cuota || !this.puedePagar(numero) || this.cuotaEnPago() !== null) return;
     this.cuotaEnPago.set(numero);
     this.logs.info('pagos.confirmar');
-    this.api.pagarCuota(compra.id, numero, cuota.montoCLP, globalThis.crypto.randomUUID())
+    const clave = this.clavesIdempotencia.get(numero) ?? globalThis.crypto.randomUUID();
+    this.clavesIdempotencia.set(numero, clave);
+    this.api.pagarCuota(compra.id, numero, cuota.montoCLP, clave)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (pago) => {
+          this.clavesIdempotencia.delete(numero);
           this.alerts.success(`La cuota ${numero} se pagó correctamente.`);
           this.cuotaEnPago.set(null);
-          this.recargar(compra.id);
+          void this.router.navigate(['/comprobante', pago.id], { state: { compraId: compra.id } });
         },
-        error: () => this.cuotaEnPago.set(null),
+        error: (error: { status?: number }) => {
+          this.cuotaEnPago.set(null);
+          if (error.status === 409) {
+            this.clavesIdempotencia.delete(numero);
+            this.recargar(compra.id);
+            this.alerts.info('La cuota ya fue procesada o la compra cambió. Actualizamos su estado.');
+          }
+        },
       });
   }
 
@@ -72,8 +85,9 @@ export class CompraPage {
   }
 
   private recargar(id: number): void {
-    this.api.obtenerCompra(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (compra) => {
+    forkJoin({ compra: this.api.obtenerCompra(id), estado: this.api.estadoCompra(id) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ compra, estado }) => {
+        compra = { ...compra, estado: estado.estado, totalCLP: estado.total, montoPagadoCLP: estado.pagado, saldoCLP: estado.saldo, cuotas: estado.cuotas };
         this.compra.set(compra);
         this.cargado.set(true);
         if (compra.estado === 'PARCIALMENTE_PAGADO') this.alerts.info('La compra tiene un saldo pendiente; paga la cuota habilitada para completarla.');

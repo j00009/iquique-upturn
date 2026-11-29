@@ -1,0 +1,31 @@
+<section class="pagina pagina--ancha valores-admin" aria-labelledby="tarifas-title">
+  <div class="page-heading"><div><p class="eyebrow">Administración municipal</p><h1 id="tarifas-title">Tarifas de circulación</h1><p class="pagina__intro">Consulta y mantén valores base por municipalidad, período y categoría.</p></div></div>
+
+  <section class="panel-form" aria-labelledby="tarifa-form-title">
+    <h2 id="tarifa-form-title">{{ editando() ? 'Editar tarifa' : 'Crear tarifa' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="form-grid">
+        <div class="campo"><label for="tarifa-muni">Municipalidad</label><select id="tarifa-muni" formControlName="municipalidadId"><option [ngValue]="0">Selecciona una municipalidad</option>@for (municipio of municipalidades(); track municipio.id) { <option [ngValue]="municipio.id">{{ municipio.nombre }}</option> }</select>@if (touchedError('municipalidadId')) { <p class="campo__error">Selecciona una municipalidad.</p> }</div>
+        <div class="campo"><label for="tarifa-periodo">Período</label><input id="tarifa-periodo" type="number" step="1" formControlName="periodo">@if (touchedError('periodo')) { <p class="campo__error">Ingresa un año válido, desde 2000 hasta el próximo año.</p> }</div>
+        <div class="campo"><label for="tarifa-categoria">Categoría / tipo de vehículo</label><input id="tarifa-categoria" type="text" maxlength="40" formControlName="categoria" placeholder="Ej.: auto">@if (touchedError('categoria')) { <p class="campo__error">La categoría es obligatoria (máximo 40 caracteres).</p> }</div>
+        <div class="campo"><label for="tarifa-valor">Valor base (CLP)</label><input id="tarifa-valor" type="number" min="1" step="1" formControlName="valorBaseCLP">@if (touchedError('valorBaseCLP')) { <p class="campo__error">Ingresa un monto entero positivo en pesos.</p> }</div>
+      </div>
+      <div class="actions"><button class="boton" type="submit" [disabled]="form.invalid || enviando() || loading.cargando() > 0">{{ enviando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Crear tarifa' }}</button>@if (editando()) { <button class="boton boton--secundario" type="button" [disabled]="enviando()" (click)="cancelarEdicion()">Cancelar edición</button> }</div>
+    </form>
+  </section>
+
+  <section aria-labelledby="tarifas-list-title"><h2 id="tarifas-list-title">Tarifas registradas</h2>
+    <form class="filtros" aria-label="Filtros de tarifas">
+      <div class="campo"><label for="filtro-tarifa-muni">Municipalidad</label><select id="filtro-tarifa-muni" [formControl]="filtroMunicipalidad"><option value="">Todas</option>@for (municipio of municipalidades(); track municipio.id) { <option [value]="municipio.id">{{ municipio.nombre }}</option> }</select></div>
+      <div class="campo"><label for="filtro-tarifa-periodo">Período</label><input id="filtro-tarifa-periodo" type="number" [formControl]="filtroPeriodo"></div>
+      <div class="campo"><label for="filtro-tarifa-categoria">Categoría</label><input id="filtro-tarifa-categoria" type="search" [formControl]="filtroCategoria"></div>
+      <div class="campo"><label for="filtro-tarifa-estado">Estado</label><select id="filtro-tarifa-estado" [formControl]="filtroEstado"><option value="TODOS">Todos</option><option value="ACTIVAS">Activas</option><option value="INACTIVAS">Inactivas</option></select></div>
+    </form>
+    @if (!cargado()) { <p role="status">Cargando tarifas…</p> }
+    @else if (error()) { <p class="aviso aviso--error" role="alert">No pudimos cargar tarifas o municipalidades. Intenta nuevamente.</p><button type="button" class="boton boton--secundario" (click)="cargar()">Reintentar</button> }
+    @else if (!visibleTarifas().length) { <p class="empty-state">No hay tarifas que coincidan con los filtros.</p> }
+    @else { <div class="table-wrap"><table><thead><tr><th>Municipalidad</th><th>Período</th><th>Categoría</th><th>Valor base</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+      @for (tarifa of visibleTarifas(); track tarifa.id) { <tr><td>{{ tarifa.municipalidad.nombre }}</td><td>{{ tarifa.periodo }}</td><td>{{ tarifa.categoria }}</td><td>{{ tarifa.valorBaseCLP | number:'1.0-0' }}</td><td>{{ tarifa.activo ? 'Activa' : 'Inactiva' }}</td><td class="row-actions"><button type="button" class="boton boton--secundario boton--pequeno" [disabled]="loading.cargando() > 0" (click)="editar(tarifa)">Editar</button><button type="button" class="boton boton--secundario boton--pequeno" [disabled]="procesandoId() !== null" (click)="cambiarEstado(tarifa)">{{ tarifa.activo ? 'Desactivar' : 'Activar' }}</button></td></tr> }
+    </tbody></table></div> }
+  </section>
+</section>

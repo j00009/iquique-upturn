@@ -34,9 +34,11 @@ export interface CompraApi {
   montoPagadoCLP: number;
   saldoCLP: number;
   creadaEn: string;
-  vehiculos: Array<{ vehiculoId: number; patente: string; tipo: string; marca: string | null; modelo: string | null; anio: number; valorBaseCLP: number; totalCLP: number }>;
+  vehiculos: Array<{ vehiculoId: number; patente: string; tipo: string; marca: string | null; modelo: string | null; anio: number; valorBaseCLP: number; totalCLP: number; cargosAplicados?: Array<{ id: number; descripcion: string; naturaleza: 'CARGO' | 'DESCUENTO'; montoCLP: number }> }>;
   cuotas: Array<{ id: number; numero: number; montoCLP: number; estado: 'PENDIENTE' | 'PAGADA'; fechaPago: string | null; fechaVencimiento: string | null }>;
 }
+
+export interface PagoApi { id: number; compraId: number; cuotaId: number; montoCLP: number; fechaPago: string; folio: string }
 
 export interface ComprobanteApi {
   pagoId: number;

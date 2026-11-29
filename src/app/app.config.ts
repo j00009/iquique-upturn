@@ -8,6 +8,7 @@ import { Datos } from './services/datos';
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { loadingInterceptor } from './interceptors/loading.interceptor';
 import { errorInterceptor } from './interceptors/error.interceptor';
+import { AuthService } from './services/auth';
 
 registerLocaleData(localeEsCl);
 
@@ -18,5 +19,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor, loadingInterceptor, errorInterceptor])),
     { provide: LOCALE_ID, useValue: 'es-CL' },
     provideAppInitializer(() => inject(Datos).inicializar()),
+    provideAppInitializer(() => inject(AuthService).restaurarSesion()),
   ],
 };

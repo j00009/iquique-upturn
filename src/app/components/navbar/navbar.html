@@ -1,7 +1,6 @@
 <header class="site-header">
   <nav class="navbar" aria-label="Navegación principal" (keydown.escape)="cerrar()">
     <a routerLink="/" class="navbar__marca" aria-label="Ir al inicio" (click)="cerrar()">Municipalidad de Iquique</a>
-
     <button type="button" class="navbar__hamburguesa" aria-controls="menu-principal"
             [attr.aria-expanded]="menuAbierto()"
             [attr.aria-label]="menuAbierto() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'"
@@ -10,13 +9,22 @@
     </button>
 
     <ul id="menu-principal" class="navbar__links" [class.navbar__links--abierto]="menuAbierto()">
-      <li><a routerLink="/" fragment="situaciones-titulo" (click)="cerrar()">Trámites</a></li>
-      <li><a routerLink="/" fragment="noticias-titulo" (click)="cerrar()">Noticias</a></li>
-      <li><a routerLink="/" fragment="contacto-titulo" (click)="cerrar()">Atención al vecino</a></li>
-      <li><a routerLink="/historial" routerLinkActive="activo" ariaCurrentWhenActive="page" (click)="cerrar()">Mis pagos</a></li>
-      <li><a routerLink="/clientes" routerLinkActive="activo" ariaCurrentWhenActive="page" (click)="cerrar()">Portal de clientes</a></li>
-      @if (!auth.autenticado()) { <li><a routerLink="/login" (click)="cerrar()">Iniciar sesión</a></li> }
-      <li class="navbar__cta"><a class="navbar__portal" routerLink="/busqueda" (click)="cerrar()">Pagar permiso</a></li>
+      @if (!auth.autenticado()) {
+        <li><a routerLink="/" (click)="cerrar()">Inicio</a></li>
+        <li><a routerLink="/login" routerLinkActive="activo" (click)="cerrar()">Iniciar sesión</a></li>
+      } @else if (auth.usuario()?.rol === 'CLIENTE') {
+        <li><a routerLink="/mis-compras" routerLinkActive="activo" (click)="cerrar()">Mis compras</a></li>
+        @if (auth.usuario()?.clienteId; as clienteId) {
+          <li><a [routerLink]="['/clientes', clienteId]" routerLinkActive="activo" (click)="cerrar()">Mi ficha y vehículos</a></li>
+        }
+        <li><button type="button" class="navbar__salir" (click)="cerrarSesion()">Cerrar sesión</button></li>
+      } @else {
+        <li><a routerLink="/clientes" routerLinkActive="activo" (click)="cerrar()">Clientes y compras</a></li>
+        <li><a routerLink="/administracion/tarifas" routerLinkActive="activo" (click)="cerrar()">Tarifas</a></li>
+        <li><a routerLink="/administracion/cargos" routerLinkActive="activo" (click)="cerrar()">Cargos</a></li>
+        <li><a routerLink="/administracion/calculo" routerLinkActive="activo" (click)="cerrar()">Vista previa</a></li>
+        <li><button type="button" class="navbar__salir" (click)="cerrarSesion()">Cerrar sesión</button></li>
+      }
     </ul>
   </nav>
 </header>

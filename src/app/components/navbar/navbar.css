@@ -98,6 +98,24 @@
   border-radius: var(--radio-md);
 }
 
+.navbar__salir {
+  display: block;
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  border: 0;
+  border-radius: var(--radio-md);
+  background: transparent;
+  color: #1A2330;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.navbar__salir:hover,
+.navbar__salir:focus-visible { color: #1F5FA8; }
+
 .navbar__links a:hover,
 .navbar__links a:focus-visible {
   color: #1F5FA8;

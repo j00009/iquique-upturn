@@ -37,7 +37,9 @@ export class LoginPage {
     this.auth.login(correo, password).subscribe({
       next: () => {
         this.logs.info('login.exitoso');
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/clientes';
+        const usuario = this.auth.usuario();
+        const destino = usuario?.rol === 'CLIENTE' ? '/mis-compras' : '/clientes';
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || destino;
         void this.router.navigateByUrl(returnUrl);
       },
       error: () => {

@@ -19,4 +19,9 @@ export class Navbar {
   cerrar(): void {
     this.menuAbierto.set(false);
   }
+
+  cerrarSesion(): void {
+    this.cerrar();
+    this.auth.cerrarSesion();
+  }
 }

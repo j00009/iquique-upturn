@@ -1,0 +1,33 @@
+<section class="pagina pagina--ancha valores-admin" aria-labelledby="cargos-title">
+  <div class="page-heading"><div><p class="eyebrow">Administración municipal</p><h1 id="cargos-title">Cargos adicionales</h1><p class="pagina__intro">Administra cargos y descuentos con vigencia municipal.</p></div></div>
+
+  <section class="panel-form" aria-labelledby="cargo-form-title">
+    <h2 id="cargo-form-title">{{ editando() ? 'Editar cargo' : 'Crear cargo' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="form-grid">
+        <div class="campo"><label for="cargo-muni">Municipalidad</label><select id="cargo-muni" formControlName="municipalidadId"><option [ngValue]="0">Selecciona una municipalidad</option>@for (municipio of municipalidades(); track municipio.id) { <option [ngValue]="municipio.id">{{ municipio.nombre }}</option> }</select>@if (invalido('municipalidadId')) { <p class="campo__error">Selecciona una municipalidad.</p> }</div>
+        <div class="campo"><label for="cargo-descripcion">Descripción</label><input id="cargo-descripcion" maxlength="200" formControlName="descripcion">@if (invalido('descripcion')) { <p class="campo__error">La descripción es obligatoria (máximo 200 caracteres).</p> }</div>
+        <div class="campo"><label for="cargo-naturaleza">Naturaleza</label><select id="cargo-naturaleza" formControlName="naturaleza"><option value="CARGO">Cargo</option><option value="DESCUENTO">Descuento</option></select></div>
+        <div class="campo"><label for="cargo-tipo">Tipo</label><select id="cargo-tipo" formControlName="tipo"><option value="MONTO_FIJO">Monto fijo (CLP)</option><option value="PORCENTAJE">Porcentaje</option></select></div>
+        <div class="campo"><label for="cargo-valor">{{ form.controls.tipo.value === 'PORCENTAJE' ? 'Porcentaje entero' : 'Monto entero (CLP)' }}</label><input id="cargo-valor" type="number" min="1" step="1" formControlName="valor">@if (invalido('valor')) { <p class="campo__error">Ingresa un valor entero positivo.</p> }@if (errorPorcentaje()) { <p class="campo__error">El porcentaje debe estar entre 1 y 100.</p> }</div>
+        <div class="campo"><label for="cargo-desde">Vigente desde</label><input id="cargo-desde" type="date" formControlName="vigenciaDesde">@if (invalido('vigenciaDesde')) { <p class="campo__error">Indica la fecha inicial.</p> }</div>
+        <div class="campo"><label for="cargo-hasta">Vigente hasta</label><input id="cargo-hasta" type="date" formControlName="vigenciaHasta">@if (invalido('vigenciaHasta')) { <p class="campo__error">Indica la fecha final.</p> }@if (errorVigencia()) { <p class="campo__error">La fecha inicial no puede ser posterior a la final.</p> }</div>
+      </div>
+      <div class="actions"><button class="boton" type="submit" [disabled]="form.invalid || enviando() || loading.cargando() > 0">{{ enviando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Crear cargo' }}</button>@if (editando()) { <button class="boton boton--secundario" type="button" [disabled]="enviando()" (click)="cancelarEdicion()">Cancelar edición</button> }</div>
+    </form>
+  </section>
+
+  <section aria-labelledby="cargos-list-title"><h2 id="cargos-list-title">Cargos registrados</h2>
+    <form class="filtros" aria-label="Filtros de cargos">
+      <div class="campo"><label for="filtro-cargo-muni">Municipalidad</label><select id="filtro-cargo-muni" [formControl]="filtroMunicipalidad"><option value="">Todas</option>@for (municipio of municipalidades(); track municipio.id) { <option [value]="municipio.id">{{ municipio.nombre }}</option> }</select></div>
+      <div class="campo"><label for="filtro-cargo-estado">Estado</label><select id="filtro-cargo-estado" [formControl]="filtroEstado"><option value="TODOS">Todos</option><option value="ACTIVOS">Activos</option><option value="INACTIVOS">Inactivos</option></select></div>
+      <div class="campo"><label for="filtro-cargo-naturaleza">Tipo de valor</label><select id="filtro-cargo-naturaleza" [formControl]="filtroNaturaleza"><option value="TODOS">Todos</option><option value="CARGO">Cargos</option><option value="DESCUENTO">Descuentos</option></select></div>
+    </form>
+    @if (!cargado()) { <p role="status">Cargando cargos…</p> }
+    @else if (error()) { <p class="aviso aviso--error" role="alert">No pudimos cargar cargos o municipalidades. Intenta nuevamente.</p><button type="button" class="boton boton--secundario" (click)="cargar()">Reintentar</button> }
+    @else if (!visibleCargos().length) { <p class="empty-state">No hay cargos que coincidan con los filtros.</p> }
+    @else { <div class="table-wrap"><table><thead><tr><th>Municipalidad</th><th>Descripción</th><th>Naturaleza</th><th>Tipo y valor</th><th>Vigencia</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+      @for (cargo of visibleCargos(); track cargo.id) { <tr><td>{{ cargo.municipalidad?.nombre || nombreMunicipalidad(cargo.municipalidadId) }}</td><td>{{ cargo.descripcion }}</td><td>{{ cargo.naturaleza === 'DESCUENTO' ? 'Descuento' : 'Cargo' }}</td><td>{{ cargo.tipo === 'PORCENTAJE' ? cargo.valor + '%' : (cargo.valor | number:'1.0-0') + ' CLP' }}</td><td>{{ cargo.vigenciaDesde | date:'dd/MM/yyyy' }} – {{ cargo.vigenciaHasta | date:'dd/MM/yyyy' }}</td><td>{{ cargo.activo ? 'Activo' : 'Inactivo' }}</td><td class="row-actions"><button type="button" class="boton boton--secundario boton--pequeno" [disabled]="loading.cargando() > 0" (click)="editar(cargo)">Editar</button><button type="button" class="boton boton--secundario boton--pequeno" [disabled]="procesandoId() !== null" (click)="cambiarEstado(cargo)">{{ cargo.activo ? 'Desactivar' : 'Activar' }}</button></td></tr> }
+    </tbody></table></div> }
+  </section>
+</section>

@@ -24,6 +24,7 @@ export class ClienteDetallePage {
   readonly cargado = signal(false);
   readonly cotizando = signal(false);
   readonly id = Number(this.route.snapshot.paramMap.get('id'));
+  get esCliente(): boolean { return this.auth.usuario()?.rol === 'CLIENTE'; }
 
   ngOnInit(): void {
     this.api.ficha(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
