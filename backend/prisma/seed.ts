@@ -12,15 +12,24 @@ async function main(): Promise<void> {
     throw new Error('El seed de demostración no se puede ejecutar en producción.');
   }
 
-  const [iquique, altoHospicio] = await Promise.all([
+  const [iquique, altoHospicio, pica] = await Promise.all([
     prisma.municipalidad.upsert({ where: { nombre: 'Municipalidad de Iquique' }, update: {}, create: { nombre: 'Municipalidad de Iquique' } }),
     prisma.municipalidad.upsert({ where: { nombre: 'Municipalidad de Alto Hospicio' }, update: {}, create: { nombre: 'Municipalidad de Alto Hospicio' } }),
+    prisma.municipalidad.upsert({ where: { nombre: 'Municipalidad de Pica' }, update: {}, create: { nombre: 'Municipalidad de Pica' } }),
   ]);
 
   const clientesSeed = [
     { rut: '12.345.678-5', nombre: 'María González Rojas', correo: 'maria.gonzalez@example.cl', telefono: '+56 9 1234 5678', municipalidadId: iquique.id },
     { rut: '15.432.109-8', nombre: 'Jorge Araya Díaz', correo: 'jorge.araya@example.cl', telefono: '+56 9 2345 6789', municipalidadId: iquique.id },
     { rut: '8.765.432-K', nombre: 'Ana Flores Vega', correo: 'ana.flores@example.cl', telefono: '+56 9 3456 7890', municipalidadId: altoHospicio.id },
+    { rut: '20.111.111-0', nombre: 'Lucía Pérez Soto', correo: 'lucia.perez@example.cl', telefono: '+56 9 4567 8901', municipalidadId: pica.id },
+    { rut: '18.765.432-7', nombre: 'Camilo Rojas Vera', correo: 'camilo.rojas@example.cl', telefono: '+56 9 5678 9012', municipalidadId: pica.id },
+    { rut: '19.345.678-2', nombre: 'Valentina Muñoz Paz', correo: 'valentina.munoz@example.cl', telefono: '+56 9 6789 0123', municipalidadId: pica.id },
+    { rut: '22.456.789-8', nombre: 'Felipe Contreras Lea', correo: 'felipe.contreras@example.cl', telefono: '+56 9 7890 1234', municipalidadId: iquique.id },
+    { rut: '23.567.890-K', nombre: 'Constanza Tapia Mena', correo: 'constanza.tapia@example.cl', telefono: '+56 9 8901 2345', municipalidadId: altoHospicio.id },
+    { rut: '24.678.901-0', nombre: 'Sebastián Pizarro Luna', correo: 'sebastian.pizarro@example.cl', telefono: '+56 9 9012 3456', municipalidadId: pica.id },
+    { rut: '25.789.012-0', nombre: 'Fernanda Herrera Gil', correo: 'fernanda.herrera@example.cl', telefono: '+56 9 9123 4567', municipalidadId: pica.id },
+    { rut: '26.890.123-K', nombre: 'Matías Cortés Núñez', correo: 'matias.cortes@example.cl', telefono: '+56 9 9234 5678', municipalidadId: iquique.id },
   ].map((cliente) => ({ ...cliente, rut: normalizarRut(cliente.rut) }));
 
   for (const cliente of clientesSeed) {
@@ -44,20 +53,25 @@ async function main(): Promise<void> {
     update: { rol: RolUsuario.FUNCIONARIO, municipalidadId: iquique.id, hashContrasena: passwordHash },
     create: { correo: 'funcionario@muni.cl', hashContrasena: passwordHash, rol: RolUsuario.FUNCIONARIO, municipalidadId: iquique.id },
   });
-
-  const clientePrincipal = clientes[0];
-  const segundoCliente = clientes[1];
-  if (!clientePrincipal || !segundoCliente) throw new Error('Faltan clientes de seed para crear las cuentas.');
-  await prisma.usuario.upsert({
-    where: { correo: 'cliente@muni.cl' },
-    update: { rol: RolUsuario.CLIENTE, clienteId: clientePrincipal.id, municipalidadId: clientePrincipal.municipalidadId, hashContrasena: passwordHash },
-    create: { correo: 'cliente@muni.cl', hashContrasena: passwordHash, rol: RolUsuario.CLIENTE, clienteId: clientePrincipal.id, municipalidadId: clientePrincipal.municipalidadId },
+  const funcionario2 = await prisma.usuario.upsert({
+    where: { correo: 'funcionario2@muni.cl' },
+    update: { rol: RolUsuario.FUNCIONARIO, municipalidadId: pica.id, hashContrasena: passwordHash },
+    create: { correo: 'funcionario2@muni.cl', hashContrasena: passwordHash, rol: RolUsuario.FUNCIONARIO, municipalidadId: pica.id },
   });
-  await prisma.usuario.upsert({
-    where: { correo: 'cliente2@muni.cl' },
-    update: { rol: RolUsuario.CLIENTE, clienteId: segundoCliente.id, municipalidadId: segundoCliente.municipalidadId, hashContrasena: passwordHash },
-    create: { correo: 'cliente2@muni.cl', hashContrasena: passwordHash, rol: RolUsuario.CLIENTE, clienteId: segundoCliente.id, municipalidadId: segundoCliente.municipalidadId },
-  });
+  const cuentasClientes = [
+    { correo: 'cliente3@muni.cl', cliente: clientes[3] },
+    { correo: 'cliente4@muni.cl', cliente: clientes[4] },
+    { correo: 'cliente5@muni.cl', cliente: clientes[5] },
+    { correo: 'cliente6@muni.cl', cliente: clientes[6] },
+  ];
+  for (const cuenta of cuentasClientes) {
+    if (!cuenta.cliente) throw new Error(`Falta el cliente vinculado a ${cuenta.correo}.`);
+    await prisma.usuario.upsert({
+      where: { correo: cuenta.correo },
+      update: { rol: RolUsuario.CLIENTE, clienteId: cuenta.cliente.id, municipalidadId: cuenta.cliente.municipalidadId, hashContrasena: passwordHash },
+      create: { correo: cuenta.correo, hashContrasena: passwordHash, rol: RolUsuario.CLIENTE, clienteId: cuenta.cliente.id, municipalidadId: cuenta.cliente.municipalidadId },
+    });
+  }
 
   const vehiculosSeed = [
     { patente: 'KJBH45', tipo: 'auto', marca: 'Suzuki', modelo: 'Swift', anio: 2020, cliente: clientes[0] },
@@ -66,6 +80,17 @@ async function main(): Promise<void> {
     { patente: 'HGFD90', tipo: 'camioneta', marca: 'Toyota', modelo: 'Hilux', anio: 2023, cliente: clientes[1] },
     { patente: 'PLMN78', tipo: 'auto', marca: 'Chevrolet', modelo: 'Sail', anio: 2019, cliente: clientes[1] },
     { patente: 'CD1234', tipo: 'auto', marca: 'Kia', modelo: 'Morning', anio: 2021, cliente: clientes[2] },
+    { patente: 'PICA11', tipo: 'camioneta', marca: 'Toyota', modelo: 'Hilux', anio: 2024, cliente: clientes[3] },
+    { patente: 'JXPT21', tipo: 'moto', marca: 'Yamaha', modelo: 'XTZ', anio: 2023, cliente: clientes[4] },
+    { patente: 'MOTO22', tipo: 'moto', marca: 'Suzuki', modelo: 'Gixxer', anio: 2022, cliente: clientes[5] },
+    { patente: 'AUTO31', tipo: 'auto', marca: 'Hyundai', modelo: 'Accent', anio: 2020, cliente: clientes[5] },
+    { patente: 'FGHJ44', tipo: 'suv', marca: 'MG', modelo: 'ZS', anio: 2024, cliente: clientes[6] },
+    { patente: 'JHGF45', tipo: 'auto', marca: 'Mazda', modelo: '3', anio: 2021, cliente: clientes[6] },
+    { patente: 'LM1234', tipo: 'camioneta', marca: 'Chevrolet', modelo: 'Colorado', anio: 2022, cliente: clientes[6] },
+    { patente: 'PQRX91', tipo: 'moto', marca: 'Honda', modelo: 'XR190', anio: 2023, cliente: clientes[6] },
+    { patente: 'RSTU87', tipo: 'auto', marca: 'Peugeot', modelo: '208', anio: 2022, cliente: clientes[7] },
+    { patente: 'VWXZ65', tipo: 'moto', marca: 'KTM', modelo: 'Duke', anio: 2021, cliente: clientes[7] },
+    { patente: 'ABCD23', tipo: 'camioneta', marca: 'Great Wall', modelo: 'Poer', anio: 2023, cliente: clientes[7] },
   ];
   const vehiculos = [];
   for (const datos of vehiculosSeed) {
@@ -88,8 +113,13 @@ async function main(): Promise<void> {
   const tarifasSeed = [
     { municipalidadId: iquique.id, categoria: 'auto', valorBaseCLP: 78_000 },
     { municipalidadId: iquique.id, categoria: 'moto', valorBaseCLP: 42_000 },
+    { municipalidadId: iquique.id, categoria: 'camioneta', valorBaseCLP: 88_000 },
     { municipalidadId: altoHospicio.id, categoria: 'auto', valorBaseCLP: 72_000 },
     { municipalidadId: altoHospicio.id, categoria: 'moto', valorBaseCLP: 33_000 },
+    { municipalidadId: altoHospicio.id, categoria: 'camioneta', valorBaseCLP: 82_000 },
+    { municipalidadId: pica.id, categoria: 'auto', valorBaseCLP: 68_000 },
+    { municipalidadId: pica.id, categoria: 'moto', valorBaseCLP: 38_000 },
+    { municipalidadId: pica.id, categoria: 'camioneta', valorBaseCLP: 79_000 },
   ];
   for (const tarifa of tarifasSeed) {
     await prisma.tarifaPermiso.upsert({
@@ -105,6 +135,9 @@ async function main(): Promise<void> {
     { municipalidadId: iquique.id, descripcion: 'Cargo inactivo de prueba', naturaleza: 'CARGO' as const, tipo: 'MONTO_FIJO' as const, valor: 9_000, vigenciaDesde: new Date('2026-01-01T00:00:00Z'), vigenciaHasta: new Date('2026-12-31T00:00:00Z'), activo: false },
     { municipalidadId: iquique.id, descripcion: 'Cargo vencido de prueba', naturaleza: 'CARGO' as const, tipo: 'MONTO_FIJO' as const, valor: 8_000, vigenciaDesde: new Date('2025-01-01T00:00:00Z'), vigenciaHasta: new Date('2025-12-31T00:00:00Z'), activo: true },
     { municipalidadId: altoHospicio.id, descripcion: 'Cargo comunal Alto Hospicio', naturaleza: 'CARGO' as const, tipo: 'MONTO_FIJO' as const, valor: 2_500, vigenciaDesde: new Date('2026-01-01T00:00:00Z'), vigenciaHasta: new Date('2026-12-31T00:00:00Z'), activo: true },
+    { municipalidadId: pica.id, descripcion: 'Cargo fijo municipal Pica', naturaleza: 'CARGO' as const, tipo: 'MONTO_FIJO' as const, valor: 3_500, vigenciaDesde: new Date('2026-01-01T00:00:00Z'), vigenciaHasta: new Date('2026-12-31T00:00:00Z'), activo: true },
+    { municipalidadId: pica.id, descripcion: 'Recargo vial Pica', naturaleza: 'CARGO' as const, tipo: 'PORCENTAJE' as const, valor: 4, vigenciaDesde: new Date('2026-01-01T00:00:00Z'), vigenciaHasta: new Date('2026-12-31T00:00:00Z'), activo: true },
+    { municipalidadId: pica.id, descripcion: 'Descuento vecino Pica', naturaleza: 'DESCUENTO' as const, tipo: 'MONTO_FIJO' as const, valor: 2_000, vigenciaDesde: new Date('2026-01-01T00:00:00Z'), vigenciaHasta: new Date('2026-12-31T00:00:00Z'), activo: true },
   ];
   for (const cargo of cargosSeed) {
     const current = await prisma.cargoAdicional.findFirst({ where: { municipalidadId: cargo.municipalidadId, descripcion: cargo.descripcion } });
@@ -141,8 +174,36 @@ async function main(): Promise<void> {
     cuotasPagadas: 1,
   });
 
+  const clientePicaPagado = clientes[3];
+  const clientePicaParcial = clientes[4];
+  if (!clientePicaPagado || !clientePicaParcial) throw new Error('Faltan los clientes Pica de seed.');
+
+  await sembrarCompraConPagos({
+    creadaPorId: funcionario2.id,
+    idempotencyKey: `seed-2026-pica-pagada`,
+    clienteId: clientePicaPagado.id,
+    municipalidadId: pica.id,
+    periodo: 2026,
+    vehiculo: vehiculos.find((vehiculo) => vehiculo.patente === 'PICA11')!,
+    totalCLP: 82_500,
+    montosCuotas: [41_250, 41_250],
+    cuotasPagadas: 2,
+  });
+
+  await sembrarCompraConPagos({
+    creadaPorId: funcionario2.id,
+    idempotencyKey: `seed-2026-pica-parcial`,
+    clienteId: clientePicaParcial.id,
+    municipalidadId: pica.id,
+    periodo: 2026,
+    vehiculo: vehiculos.find((vehiculo) => vehiculo.patente === 'JXPT21')!,
+    totalCLP: 40_501,
+    montosCuotas: [20_250, 20_251],
+    cuotasPagadas: 1,
+  });
+
   console.info(`Seed listo: ${clientes.length} clientes, ${vehiculos.length} vehículos, período ${periodo}.`);
-  console.info('Cuentas de prueba creadas: admin@muni.cl, funcionario@muni.cl, cliente@muni.cl y cliente2@muni.cl.');
+  console.info('Cuentas de prueba creadas: admin@muni.cl, funcionario@muni.cl, funcionario2@muni.cl, cliente@muni.cl, cliente2@muni.cl, cliente3@muni.cl, cliente4@muni.cl, cliente5@muni.cl y cliente6@muni.cl.');
 }
 
 async function sembrarCompraConPagos(datos: {
