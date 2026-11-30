@@ -1,5 +1,4 @@
-
-  <ion-header><ion-toolbar color="primary"><ion-title>Mis compras</ion-title></ion-toolbar></ion-header>
+<ion-header><ion-toolbar color="primary"><ion-title>Mis compras</ion-title></ion-toolbar></ion-header>
   <ion-content>
     <ion-refresher slot="fixed" (ionRefresh)="cargar($event)"><ion-refresher-content pullingText="Desliza para actualizar" refreshingText="Actualizando…"></ion-refresher-content></ion-refresher>
     <div class="page-space">
@@ -18,8 +17,10 @@
             </ion-item>
           }
         </ion-list>
+      } @else if (error()) {
+        <ion-card><ion-card-content><ion-note color="danger">No pudimos cargar tus compras. Revisa la conexión e intenta nuevamente.</ion-note><ion-button expand="block" fill="outline" (click)="cargar()">Reintentar</ion-button></ion-card-content></ion-card>
       } @else if (cargado()) {
-        <ion-card><ion-card-content><ion-note>Aún no tienes compras registradas.</ion-note></ion-card-content></ion-card>
+        <ion-card><ion-card-content><ion-note>Aún no tienes compras registradas. Revisa tus vehículos para iniciar una compra.</ion-note></ion-card-content></ion-card>
       }
     </div>
   </ion-content>

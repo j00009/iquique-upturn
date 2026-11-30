@@ -22,6 +22,7 @@ export class LoadingService {
     const overlay = await this.controller.create({ message: 'Cargando…', spinner: 'crescent', backdropDismiss: false });
     this.overlay = overlay;
     if (this.count > 0) await overlay.present();
+    else await overlay.dismiss();
   }
 
   private async ocultar(): Promise<void> {

@@ -10,10 +10,15 @@
 }
 
 .comprobante__cabecera {
+  position: relative;
   text-align: center;
   border-bottom: 1px dashed var(--color-borde);
   padding-bottom: var(--espacio-md);
   margin-bottom: var(--espacio-md);
+}
+
+.comprobante__cabecera h1 {
+  margin: 0.25rem 0;
 }
 
 .comprobante__cabecera p {
@@ -49,8 +54,62 @@ dd {
   text-align: center;
 }
 
+.comprobante__totales {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.comprobante__totales div:last-child {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.comprobante__totales div:last-child dt,
+.comprobante__totales div:last-child dd {
+  font-size: var(--texto-lg);
+}
+
+.vehicle-card {
+  break-inside: avoid;
+}
+
+.vehicle-card dl div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+}
+
+.vehicle-card dd {
+  text-align: right;
+}
+
 @media (max-width: 600px) {
+  .comprobante {
+    padding: 1rem;
+  }
+
   dl {
     grid-template-columns: 1fr;
+  }
+
+  .vehicle-card dl div {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .acciones {
+    width: 100%;
+  }
+}
+
+@media print {
+  .comprobante {
+    border: 1px solid #000;
+    border-radius: 0;
+  }
+
+  .pagina {
+    max-width: none;
+    padding: 0;
   }
 }

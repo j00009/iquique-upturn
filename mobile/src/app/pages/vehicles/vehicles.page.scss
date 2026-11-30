@@ -1,7 +1,8 @@
 .profile-card { margin: .25rem 0 1.3rem; background: #fff; }
 .profile-card h2 { margin: .2rem 0; font-size: 1.3rem; font-weight: 750; }
-.eyebrow { margin: 0 0 .3rem; color: var(--ion-color-primary); font-size: .75rem; font-weight: 800; text-transform: uppercase; }
+.eyebrow { margin: 0 0 .3rem; color: var(--ion-color-primary); font-size: .75rem; font-weight: 800; }
 .section-title { margin: 1rem .5rem .6rem; font-size: 1.05rem; }
 ion-item h2 { font-weight: 750; }
 ion-badge { max-width: 9rem; white-space: normal; text-align: center; }
 .empty-note { display: block; padding: 1rem; }
+ion-item { --min-height: 44px; }

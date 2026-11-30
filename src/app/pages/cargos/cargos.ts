@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClientesApiService } from '../../services/clientes-api';
@@ -21,7 +21,7 @@ const validarCargo: ValidatorFn = (control): ValidationErrors | null => {
 
 @Component({
   selector: 'app-cargos', standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe],
+  imports: [ReactiveFormsModule, DecimalPipe],
   templateUrl: './cargos.html',
   styleUrl: '../tarifas/valores-admin.css',
 })

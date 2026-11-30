@@ -1,9 +1,11 @@
-.receipt-head { text-align: center; }
-.receipt-head h1 { margin: .25rem 0; font-size: 1.35rem; }
+.receipt-head { border-top: 5px solid var(--ion-color-primary); text-align: left; }
+.receipt-head h1 { font-size: 1.45rem; }
 .eyebrow { color: var(--ion-color-primary); font-size: .8rem; font-weight: 800; text-transform: uppercase; }
 h2 { margin: 1.2rem .5rem .6rem; font-size: 1.05rem; }
-.totals { display: grid; gap: .75rem; }
+.totals { background: #f7f9fa; border-radius: 10px; display: grid; gap: .75rem; }
 .totals div { display: flex; justify-content: space-between; gap: 1rem; }
+.totals div:last-child { margin-top: .25rem; padding-top: .75rem; border-top: 1px solid #cfd8df; }
 .totals span { color: #627482; }
-.totals strong { text-align: right; font-variant-numeric: tabular-nums; }
+.totals strong { font-size: 1.2rem; text-align: right; font-variant-numeric: tabular-nums; }
 ion-note { max-width: 45%; text-align: right; }
+@media print { ion-header, ion-button { display: none; } }

@@ -89,6 +89,7 @@ body {
   color: #1A2330;
   font-size: clamp(17px, 1.15vw, 20px);
   line-height: 1.5;
+  overflow-x: clip;
 }
 
 a { color: inherit; }
@@ -186,6 +187,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  min-height: 44px;
 }
 .boton--secundario {
   background: transparent;
@@ -249,6 +251,30 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     text-align: center;
   }
 }
-body {
-  overflow-x: clip;
+
+.tabular,
+.money,
+.comprobante dd,
+.summary-grid strong,
+.total-card strong,
+.breakdown dd,
+.vehicle-card dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrap {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
+
+.estado-chip,
+.status,
+.cuota-status {
+  white-space: nowrap;
+}
+
+.empty-state,
+.aviso[role="alert"] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }

@@ -26,6 +26,7 @@ export class ClientesPage {
   readonly page = signal(1);
   readonly limit = 10;
   readonly form = this.fb.nonNullable.group({ q: ['', rutBusquedaValidator] });
+  readonly error = signal(false);
   maxPage(): number { return Math.max(1, Math.ceil(this.total() / this.limit)); }
   get esCliente(): boolean { return this.auth.usuario()?.rol === 'CLIENTE'; }
 
@@ -43,8 +44,14 @@ export class ClientesPage {
           this.clientes.set(respuesta.data);
           this.total.set(respuesta.total);
           this.page.set(respuesta.page);
+          this.error.set(false);
         },
-        error: () => undefined,
+        error: () => {
+          this.error.set(true);
+          this.clientes.set([]);
+          this.total.set(0);
+          this.page.set(1);
+        },
       });
   }
 

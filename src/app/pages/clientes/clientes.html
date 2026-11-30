@@ -36,8 +36,10 @@
         </article>
       }
     </div>
+  } @else if (error()) {
+    <div class="aviso aviso--error" role="alert"><p>No pudimos consultar los clientes. Revisa la conexión con la API e intenta nuevamente.</p><button type="button" class="boton boton--secundario" (click)="buscar(page())">Reintentar</button></div>
   } @else {
-    <div class="empty-state">No se encontraron clientes.</div>
+    <div class="empty-state">No se encontraron clientes. Cambia el RUT, nombre o ID e intenta otra búsqueda.</div>
   }
 
   <nav class="pagination" aria-label="Paginación de clientes">

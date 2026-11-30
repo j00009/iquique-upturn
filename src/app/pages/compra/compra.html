@@ -2,11 +2,11 @@
   @if (compra(); as c) {
     <nav class="breadcrumb" aria-label="Ruta de navegación"><a [routerLink]="['/clientes', c.clienteId]">Ficha del cliente</a><span aria-hidden="true">/</span><span>Compra {{ c.id }}</span></nav>
     <div class="page-heading"><div><p class="eyebrow">{{ municipalidad() }} · Compra {{ c.id }} · período {{ c.periodo }}</p><h1 id="compra-title">Detalle de compra</h1></div>
-      <span class="status status--{{ c.estado }}">{{ estadoLabel(c.estado) }}</span>
+      <span class="status status--{{ c.estado }}" role="status"><span class="material-symbols-outlined" aria-hidden="true">{{ c.estado === 'PAGADO' ? 'check_circle' : c.estado === 'PARCIALMENTE_PAGADO' ? 'timelapse' : c.estado === 'ANULADO' ? 'cancel' : 'schedule' }}</span>{{ estadoLabel(c.estado) }}</span>
     </div>
 
     <section class="summary-grid" aria-label="Resumen de la compra">
-      <div><span>Total</span><strong>{{ clp(c.totalCLP) }}</strong></div>
+      <div class="summary-total"><span>Total</span><strong>{{ clp(c.totalCLP) }}</strong></div>
       <div><span>Pagado</span><strong>{{ clp(c.montoPagadoCLP) }}</strong></div>
       <div><span>Saldo</span><strong>{{ clp(c.saldoCLP) }}</strong></div>
     </section>
@@ -22,9 +22,9 @@
       }</div>
     </section>
 
-    <section class="installments" aria-labelledby="installments-title"><h2 id="installments-title">Cuotas</h2>
+    <section class="installments" aria-labelledby="installments-title"><h2 id="installments-title">Cuotas y pagos</h2>
       <div class="table-wrap"><table><thead><tr><th>Número</th><th>Monto</th><th>Estado</th><th>Fecha de pago</th><th>Acción</th></tr></thead>
-        <tbody>@for (cuota of c.cuotas; track cuota.numero) { <tr><td>{{ cuota.numero }}@if (c.modalidad === 'DOS_CUOTAS') { de 2 }</td><td>{{ clp(cuota.montoCLP) }}</td><td><span class="cuota-status" [class.cuota-status--paid]="cuota.estado === 'PAGADA'">{{ cuota.estado === 'PAGADA' ? 'Pagada' : 'Pendiente' }}</span></td><td>{{ cuota.fechaPago ? (cuota.fechaPago | date:'dd/MM/yyyy HH:mm') : '—' }}</td><td>@if (puedePagar(cuota.numero)) { <button type="button" class="boton boton--pequeno" [disabled]="cuotaEnPago() !== null" (click)="pagar(cuota.numero)">{{ cuotaEnPago() === cuota.numero ? 'Procesando…' : 'Pagar cuota' }}</button> }</td></tr> }</tbody>
+        <tbody>@for (cuota of c.cuotas; track cuota.numero) { <tr><td>Cuota {{ cuota.numero }}@if (c.modalidad === 'DOS_CUOTAS') { de 2 }</td><td>{{ clp(cuota.montoCLP) }}</td><td><span class="cuota-status" [class.cuota-status--paid]="cuota.estado === 'PAGADA'"><span class="material-symbols-outlined" aria-hidden="true">{{ cuota.estado === 'PAGADA' ? 'check_circle' : 'schedule' }}</span>{{ cuota.estado === 'PAGADA' ? 'Pagada' : 'Pendiente' }}</span></td><td>{{ cuota.fechaPago ? (cuota.fechaPago | date:'dd-MM-yyyy') : 'Sin fecha de pago' }}</td><td>@if (puedePagar(cuota.numero)) { <button type="button" class="boton boton--pequeno" [disabled]="cuotaEnPago() !== null" (click)="pagar(cuota.numero)">{{ cuotaEnPago() === cuota.numero ? 'Procesando…' : 'Pagar cuota ' + cuota.numero }}</button> }</td></tr> }</tbody>
       </table></div>
     </section>
     <section class="receipt-section" aria-labelledby="receipts-title">
@@ -33,8 +33,8 @@
         <ul class="receipt-list">@for (comprobante of comprobantes(); track comprobante.pagoId) {
           <li><span><strong>{{ comprobante.folio }}</strong>@if (comprobante.cuota; as cuota) { · Cuota {{ cuota.numero }} de {{ cuota.total }}}</span><a class="boton boton--secundario boton--pequeno" [routerLink]="['/comprobante', comprobante.pagoId]" [state]="{ compraId: c.id }">Ver comprobante</a></li>
         }</ul>
-      } @else { <p>Aún no hay pagos registrados.</p> }
+      } @else { <p class="empty-state">Aún no hay pagos registrados. Paga una cuota para generar el comprobante.</p> }
     </section>
-  } @else if (cargado()) { <p class="aviso aviso--error" role="alert">No encontramos la compra solicitada.</p>
-  }
+  } @else if (cargado()) { <p class="aviso aviso--error" role="alert">No encontramos la compra solicitada. Vuelve a tus compras o revisa tu conexión.</p>
+  } @else { <p role="status">Cargando la compra…</p> }
 </section>

@@ -40,10 +40,14 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "proxy.conf.json" },
           "configurations": { "production": { "buildTarget": "muni-iquique-mobile:build:production" }, "development": { "buildTarget": "muni-iquique-mobile:build:development" } },
           "defaultConfiguration": "development"
         }
       }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }

@@ -15,5 +15,9 @@ import { IonTabBar, IonTabButton, IonTabs, IonLabel, IonRouterOutlet } from '@io
       </ion-tab-bar>
     </ion-tabs>
   `,
+  styles: [`
+    ion-tab-bar { min-height: 56px; padding-bottom: env(safe-area-inset-bottom); }
+    ion-tab-button { min-height: 56px; --color-selected: #123c5a; }
+  `],
 })
 export class TabsPage {}
