@@ -1,29 +1,49 @@
-# App móvil Ionic Angular
+# App móvil — Permiso de Circulación
 
-Continuidad móvil para permisos de circulación. La app usa Angular standalone, Ionic UI y la misma API REST de `../backend`; no mantiene vehículos, montos ni pagos como datos locales. El único valor persistido es el JWT de sesión.
+App para que un cliente revise sus vehículos, compras, cuotas y comprobantes. Es de consulta: desde aquí no se compra ni se paga. Solo entran cuentas `CLIENTE`.
 
-## Ejecutar
+Hecha con Ionic y Angular 22. Usa la misma API que la web.
 
-1. Arranca PostgreSQL y la API siguiendo `../backend/README.md`.
-2. Confirma que `src/environments/environment.ts` tenga la URL alcanzable de la API. Para el navegador local se usa `http://localhost:3000`. El backend de este checkout permite CORS solo desde `http://localhost:4200`, así que desde un teléfono físico también se debe habilitar el origen LAN de Ionic en la configuración CORS del backend y usar la URL LAN de la API.
-3. Desde `mobile/`, instala dependencias y arranca la app:
+## Cómo levantarla
 
-   ```bash
-   npm install
-   npm start
-   ```
+Necesitas Node.js y npm compatibles con Angular 22, y el backend corriendo en `http://localhost:3000` con los datos del seed (ver [README del backend](../backend/README.md)).
 
-4. Abre la dirección local que muestra Angular CLI y entra con una cuenta `CLIENTE` del seed de desarrollo.
+Desde `mobile/`:
 
-Para comprobar la compilación ejecuta `npm run build` desde `mobile/`.
+```bash
+npm install
+npm start
+```
+
+Normalmente queda en `http://localhost:8100`. Para compilar: `npm run build`.
+
+**Cuenta de prueba:** `cliente@muni.cl` / `Demo-2026-Cambiar`
+
+## Conexión con la API
+
+La app llama a `/api` (`src/environments/environment.ts`) y `proxy.conf.json` reenvía esas llamadas a `http://localhost:3000`.
+
+El CORS del backend admite `http://localhost:4200`. Para usar la app desde otro origen, por ejemplo un teléfono en la red local, hay que agregarlo.
 
 ## Pantallas
 
-- Login y cierre de sesión, con restauración de la sesión mediante `GET /auth/me`.
-- Mis vehículos y estado del permiso para el período actual.
-- Mis compras con total, saldo y monto pagado; detalle con vehículos, cuotas y fechas.
-- Historial de comprobantes de cada compra, vista completa y apertura/descarga del PDF.
+| Ruta | Pantalla |
+|---|---|
+| `/login` | Inicio de sesión |
+| `/tabs/vehiculos` | Vehículos y disponibilidad por período |
+| `/tabs/compras` | Historial de compras |
+| `/tabs/compras/:id` | Detalle, cuotas y estado |
+| `/tabs/comprobantes/:pagoId` | Comprobante del pago |
+| `/tabs/cuenta` | Datos de sesión y cierre |
 
-La lista de compras usa `GET /clientes/:id/compras`. La API aplica los mismos permisos de cliente y municipalidad que las consultas de ficha y vehículos. Los errores 401, 403 y de conectividad se presentan mediante el servicio móvil de alertas; el interceptor de carga cierra el overlay en éxito o error.
+Las rutas internas están protegidas con `clienteGuard`. Cualquier ruta desconocida redirige a vehículos.
 
-La app no incluye Capacitor en este checkout, así que abre el PDF como Blob desde el navegador móvil y ofrece descarga como alternativa cuando el navegador bloquea la nueva pestaña.
+## Cómo funciona
+
+- El token JWT se guarda en `localStorage`. Los datos de vehículos, compras y pagos no se guardan en el teléfono ni en el navegador.
+- Tres interceptores en `src/app/core/` agregan el token, controlan el indicador de carga y muestran los errores.
+- El PDF lo genera el backend. La app intenta abrirlo en una pestaña nueva y, si el navegador lo bloquea, ofrece descargarlo.
+
+## Límites
+
+No incluye Capacitor ni configuración para publicar en Android o iOS.

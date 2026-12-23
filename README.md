@@ -1,55 +1,63 @@
 # Municipalidad de Iquique — Permiso de Circulación
 
-Sistema de demostración para consulta, cotización, compra, pago y comprobantes de permisos de circulación municipales. Integra una aplicación web, una aplicación móvil y una API REST con persistencia centralizada en PostgreSQL.
+Sistema de demostración para cotizar y pagar permisos de circulación. Un funcionario o administrador busca al cliente, elige sus vehículos, genera la cotización y confirma la compra, al contado o en dos cuotas. Cada pago tiene su comprobante en PDF, y el cliente puede revisar sus permisos desde una app móvil.
 
-Stack: Angular para la aplicación web, Ionic Angular para la aplicación móvil y API REST en Node.js, Express y TypeScript con Prisma. El backend usa Express, autorizado por el profesor, y no utiliza FastAPI.
+Los pagos son simulados: no hay integración bancaria.
 
-## Estructura del repositorio
+## Stack
+
+- Web: Angular 22
+- Móvil: Ionic con Angular 22 (solo cuentas `CLIENTE`)
+- API: Node.js, Express 5 y TypeScript
+- Datos: PostgreSQL 16 en Docker y Prisma 6
+- Pruebas: Jest, Supertest, Vitest y Angular testing
 
 ```text
-backend/       API REST, Prisma, migraciones, seed y evidencias automatizadas
-src/           aplicación web Angular
-mobile/        aplicación móvil Ionic Angular
-shared/        validadores compartidos
-public/        recursos públicos web
-docs/evidencias/ guía, resultado y PDF de comprobante
-postman/       recursos de Postman
+Web Angular ──┐
+              ├── API Express (JWT) ── Prisma ── PostgreSQL
+App Ionic ────┘
 ```
 
-## Requisitos
+| Carpeta | Contenido |
+|---|---|
+| `src/` | Aplicación web |
+| `mobile/` | Aplicación móvil |
+| `backend/` | API, servicios, Prisma y migraciones |
+| `shared/` | Validadores compartidos del frontend |
+| `docs/` | Arquitectura, guía de demostración y evidencias |
+| `postman/` | Solicitudes para Postman |
 
-- Node.js 24.19.0 o una versión compatible
-- npm 11 o superior
-- Docker 29 o superior con Docker Compose
-- PostgreSQL 16 mediante Docker Compose
+El detalle está en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
-## Instalación y arranque
+## Cómo levantarlo
 
-Desde la raíz:
+Necesitas Docker con Docker Compose, y versiones de Node.js y npm compatibles con Angular 22 y TypeScript 6.
+
+**API y base de datos**
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run prisma:generate
+docker compose up -d db
+npm run db:deploy
+npm run db:seed
+npm run dev
+```
+
+La API queda en `http://localhost:3000` y PostgreSQL en `localhost:5433`. `db:deploy` aplica las migraciones existentes; `db:migrate` también sirve en una base nueva.
+
+**Web** (otra terminal, desde la raíz)
 
 ```bash
 npm install
 npm start
 ```
 
-La web queda disponible en `http://localhost:4200`.
+Abre `http://localhost:4200`.
 
-En otra terminal:
-
-```bash
-cd backend
-docker compose up -d db
-npm install
-cp .env.example .env
-npm run prisma:generate
-npm run db:migrate
-npm run db:seed
-npm run dev
-```
-
-PostgreSQL queda en `localhost:5433` y la API en `http://localhost:3000`.
-
-Para levantar la aplicación móvil:
+**Móvil** (otra terminal, desde la raíz)
 
 ```bash
 cd mobile
@@ -57,117 +65,289 @@ npm install
 npm start
 ```
 
-El móvil queda disponible en el puerto que indique Angular CLI y usa el proxy `/api` hacia `http://localhost:3000`.
+Normalmente queda en `http://localhost:8100`. Las llamadas a `/api` pasan por `mobile/proxy.conf.json` hacia el puerto 3000.
 
-Compilaciones disponibles:
+## Cuentas de prueba
 
-```bash
-npm run build
-cd backend && npm run build
-cd mobile && npm run build
+Las crea `npm run db:seed`. Todas usan la clave `Demo-2026-Cambiar`.
+
+| Rol | Correo | Alcance |
+|---|---|---|
+| `ADMIN` | `admin@muni.cl` | Acceso general |
+| `FUNCIONARIO` | `funcionario@muni.cl` | Municipalidad de Iquique |
+| `FUNCIONARIO` | `funcionario2@muni.cl` | Municipalidad de Pica |
+| `CLIENTE` | `cliente@muni.cl` | María González Rojas |
+
+Hay cinco clientes más, de `cliente2@muni.cl` a `cliente6@muni.cl`. El seed incluye compras pagadas y parcialmente pagadas.
+
+## Flujo para probar
+
+1. Entra como `ADMIN` o `FUNCIONARIO`.
+2. Busca un cliente y abre su ficha.
+3. Elige los vehículos disponibles para el período y genera la cotización.
+4. Confirma la compra como `TOTAL` o `DOS_CUOTAS`.
+5. Paga las cuotas y descarga el comprobante.
+
+## Decisiones técnicas
+
+- El backend recalcula tarifas y cargos al confirmar; no usa los montos que envía el navegador.
+- Los pagos usan `Idempotency-Key`, bloqueo de cuotas y restricción de unicidad para evitar cobros duplicados.
+- Los comprobantes se generan desde los datos guardados al momento de la operación.
+- Cada rol accede solo a lo que le corresponde por cliente o municipalidad.
+
+## Configuración
+
+Las variables del backend están en [`backend/.env.example`](backend/.env.example). No subas el archivo `.env`. La web se configura en `src/environments/environment.ts`.
+
+## API y pruebas
+
+Las rutas y los cuerpos de las solicitudes están en [`backend/README.md`](backend/README.# Municipalidad de Iquique — Permiso de Circulación
+
+Sistema demostrativo integral para consultar clientes y vehículos, cotizar permisos, confirmar compras, pagar cuotas y emitir comprobantes PDF.
+
+El repositorio incluye:
+
+- una aplicación web Angular 22;
+- una aplicación móvil Ionic + Angular 22;
+- una API REST en Node.js, Express 5 y TypeScript;
+- PostgreSQL 16 administrado con Docker Compose;
+- Prisma 6 como ORM;
+- pruebas automatizadas con Jest, Supertest, Vitest y Angular testing;
+- scripts de evidencia para validar el flujo de punta a punta.
+
+## Arquitectura
+
+```text
+Navegador web ── JWT ──┐
+                      ├── Express API ── Prisma ── PostgreSQL
+App Ionic móvil ─ JWT ─┘
 ```
 
-## Variables de entorno
+- `src/`: aplicación web Angular.
+- `mobile/`: aplicación móvil Ionic Angular.
+- `backend/`: API, controladores, servicios, Prisma y migraciones.
+- `shared/`: validadores compartidos para el frontend.
+- `docs/`: arquitectura y guía/evidencias de demostración.
+- `postman/`: recursos para importar o ejecutar solicitudes Postman.
 
-Usar `backend/.env.example` como plantilla local. No publicar archivos `.env` ni valores reales.
+Documentación técnica detallada: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
-| Variable | Uso |
+## Requisitos
+
+- Node.js y npm compatibles con Angular 22 y TypeScript 6.
+- Docker con Docker Compose.
+- PostgreSQL 16 se ejecutará dentro de Docker Compose.
+
+## Arranque rápido
+
+### 1. Base de datos y API
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run prisma:generate
+docker compose up -d db
+npm run db:deploy
+npm run db:seed
+npm run dev
+```
+
+La API queda en `http://localhost:3000` y PostgreSQL en `localhost:5433`.
+
+Para una base nueva también puede usarse `npm run db:migrate` en lugar de `db:deploy`. Usa `db:deploy` para aplicar migraciones ya existentes sin crear nuevas.
+
+### 2. Aplicación web
+
+En otra terminal:
+
+```bash
+npm install
+npm start
+```
+
+Abre `http://localhost:4200`.
+
+### 3. Aplicación móvil
+
+En otra terminal:
+
+```bash
+cd mobile
+npm install
+npm start
+```
+
+Angular/Ionic sirve la aplicación móvil en el puerto indicado por la CLI, normalmente `http://localhost:8100`. El proxy `/api` reenviará las solicitudes a `http://localhost:3000`.
+
+## Configuración
+
+La configuración local del backend está documentada en [`backend/.env.example`](backend/.env.example):
+
+| Variable | Descripción |
 |---|---|
-| `DATABASE_URL` | Conexión de Prisma a PostgreSQL. |
-| `JWT_SECRET` | Firma y validación de tokens JWT. |
-| `JWT_EXPIRES_IN` | Duración de las sesiones JWT. |
-| `PORT` | Puerto HTTP del backend. |
-| `NODE_ENV` | Entorno de ejecución; impide ejecutar el seed en producción. |
-| `LOG_LEVEL` | Nivel de salida del logger. |
-| `API_URL` | URL base del script de verificaciones. |
-| `PERIODO` | Período usado por el script de verificaciones. |
-| `POSTGRES_PORT` | Puerto publicado por Docker Compose. |
+| `DATABASE_URL` | Conexión Prisma a PostgreSQL. |
+| `JWT_SECRET` | Secreto usado para firmar tokens JWT. |
+| `JWT_EXPIRES_IN` | Vigencia de los tokens; por ejemplo `8h`. |
+| `PORT` | Puerto HTTP de la API. |
+| `NODE_ENV` | Entorno de ejecución. |
+| `LOG_LEVEL` | Nivel de Pino. |
+| `API_URL` | URL usada por las verificaciones. |
+| `PERIODO` | Período usado por las verificaciones. |
+| `POSTGRES_PORT` | Puerto publicado de PostgreSQL. |
 
-El frontend web usa `src/environments/environment.ts`. El móvil usa `mobile/src/environments/environment.ts` y `mobile/proxy.conf.json`.
+La web usa `src/environments/environment.ts`. La app móvil usa `/api` y `mobile/proxy.conf.json` durante el desarrollo local.
 
-## Usuarios de prueba
+## Usuarios de demostración
 
-Todos usan `Demo-2026-Cambiar`. Solo para desarrollo.
+Ejecutar `npm run db:seed` crea datos de desarrollo. Todos los usuarios demostrativos usan:
 
-| Rol | Correo | Municipalidad o cliente |
+```text
+Demo-2026-Cambiar
+```
+
+| Rol | Correo | Alcance |
 |---|---|---|
-| ADMIN | `admin@muni.cl` | Iquique |
-| FUNCIONARIO | `funcionario@muni.cl` | Iquique |
-| FUNCIONARIO | `funcionario2@muni.cl` | Pica |
-| CLIENTE | `cliente@muni.cl` | María González Rojas |
-| CLIENTE | `cliente2@muni.cl` | Jorge Araya Díaz |
-| CLIENTE | `cliente3@muni.cl` | Lucía Pérez Soto |
-| CLIENTE | `cliente4@muni.cl` | Camilo Rojas Vera |
-| CLIENTE | `cliente5@muni.cl` | Valentina Muñoz Paz |
-| CLIENTE | `cliente6@muni.cl` | Felipe Contreras Lea |
+| `ADMIN` | `admin@muni.cl` | Acceso administrativo general |
+| `FUNCIONARIO` | `funcionario@muni.cl` | Municipalidad de Iquique |
+| `FUNCIONARIO` | `funcionario2@muni.cl` | Municipalidad de Pica |
+| `CLIENTE` | `cliente@muni.cl` | María González Rojas |
+| `CLIENTE` | `cliente2@muni.cl` | Jorge Araya Díaz |
+| `CLIENTE` | `cliente3@muni.cl` | Lucía Pérez Soto |
+| `CLIENTE` | `cliente4@muni.cl` | Camilo Rojas Vera |
+| `CLIENTE` | `cliente5@muni.cl` | Valentina Muñoz Paz |
+| `CLIENTE` | `cliente6@muni.cl` | Felipe Contreras Lea |
 
-## Carga de tarifas y cargos
+## Funcionalidades implementadas
 
-Como ADMIN o FUNCIONARIO, iniciar sesión en la web y abrir:
+### Web
 
-- `Administración > Tarifas`: crear, editar y activar tarifas por municipalidad, período y categoría.
-- `Administración > Cargos adicionales`: crear, editar y activar cargos o descuentos.
+- Inicio de sesión con JWT y restauración de sesión.
+- Guardas de autenticación y autorización por rol.
+- Búsqueda y ficha de clientes para `ADMIN` y `FUNCIONARIO`.
+- Consulta de vehículos y disponibilidad por período.
+- Cotización transitoria sin persistir montos enviados por el navegador.
+- Compra en modalidad `TOTAL` o `DOS_CUOTAS`.
+- Pago de cuotas con cabecera `Idempotency-Key`.
+- Consulta de estado, monto pagado y saldo.
+- Comprobante JSON e impresión/descarga de comprobante PDF.
+- Administración de tarifas y cargos adicionales.
+- Interceptores para JWT, carga y errores HTTP.
+- Recorrido heredado local en `localStorage` para las pantallas de evaluación anteriores.
 
-Alternativamente, usar `backend/requests.http` con las operaciones de `/tarifas` y `/cargos`. Es necesario obtener el JWT mediante `POST /auth/login`.
+### API
 
-## Cómo probar el flujo
+- Autenticación bcrypt + JWT.
+- Control de roles y alcance por cliente o municipalidad.
+- Listado, ficha e vehículos de clientes.
+- CRUD y activación de tarifas y cargos.
+- Cálculo previo y cotizaciones transitorias.
+- Recalculación de importes al confirmar la compra.
+- Transacciones Prisma para compras y pagos.
+- Bloqueo concurrente de cuotas y unicidad de pago.
+- Folios únicos y comprobantes construidos desde snapshots persistidos.
+- Errores JSON estructurados y trazabilidad Pino.
 
-1. Iniciar la API y la web como ADMIN.
-2. Buscar a María González Rojas y abrir su ficha.
-3. Seleccionar dos vehículos disponibles y abrir la cotización.
-4. Crear una compra con modalidad `TOTAL` y pagar la cuota única con el monto exacto.
-5. Verificar estado `PAGADO`, monto pagado igual al total y saldo cero.
-6. Crear una segunda compra con dos vehículos disponibles y modalidad `DOS_CUOTAS`.
-7. Pagar la cuota 1 y verificar `PARCIALMENTE_PAGADO` y saldo igual a la cuota 2.
-8. Pagar la cuota 2 y verificar `PAGADO`, monto pagado igual al total y saldo cero.
-9. Descargar el PDF del comprobante y verificar folio, patentes, montos y saldo.
+### Aplicación móvil
+
+- Acceso exclusivo para cuentas `CLIENTE`.
+- Login, restauración de sesión y cierre de sesión.
+- Vehículos del cliente y estado de permisos.
+- Historial y detalle de compras.
+- Cuotas, montos pagados y saldo.
+- Comprobantes JSON y apertura/descarga de PDF.
+- Alertas, carga global e interceptores HTTP.
+
+## Flujo principal
+
+1. Inicia sesión como `ADMIN` o `FUNCIONARIO`.
+2. Busca un cliente y abre su ficha.
+3. Selecciona vehículos disponibles para el período.
+4. Genera la cotización.
+5. Confirma la compra como `TOTAL` o `DOS_CUOTAS`.
+6. El backend recalcula tarifas y cargos y crea las cuotas.
+7. Paga las cuotas con montos exactos e claves idempotentes.
+8. Abre el comprobante JSON o descarga el PDF.
+
+El seed incluye compras pagadas y parcialmente pagadas para revisar estados y comprobantes sin tener que crear datos manualmente.
 
 ## Endpoints principales
 
-| Método | Ruta | Rol requerido | Descripción |
-|---|---|---|---|
-| `GET` | `/health` | Público | Estado de la API. |
-| `GET` | `/ping` | Público | Prueba de disponibilidad. |
-| `POST` | `/auth/login` | Público | Obtiene JWT y datos de sesión. |
-| `GET` | `/auth/me` | Autenticado | Identidad actual. |
-| `GET` | `/clientes` | Autenticado | Busca clientes dentro del alcance permitido. |
-| `GET` | `/clientes/:id` | Autenticado | Obtiene la ficha del cliente. |
-| `GET` | `/clientes/:id/vehiculos` | Autenticado | Lista vehículos y disponibilidad por período. |
-| `GET` | `/clientes/:id/compras` | Autenticado | Historial de compras del cliente. |
-| `GET` | `/tarifas` | ADMIN o FUNCIONARIO | Lista tarifas. |
-| `POST` | `/tarifas` | ADMIN o FUNCIONARIO | Crea una tarifa. |
-| `PUT` | `/tarifas/:id` | ADMIN o FUNCIONARIO | Actualiza una tarifa. |
-| `PATCH` | `/tarifas/:id/estado` | ADMIN o FUNCIONARIO | Activa o desactiva una tarifa. |
-| `GET` | `/cargos` | ADMIN o FUNCIONARIO | Lista cargos. |
-| `POST` | `/cargos` | ADMIN o FUNCIONARIO | Crea un cargo o descuento. |
-| `PUT` | `/cargos/:id` | ADMIN o FUNCIONARIO | Actualiza un cargo o descuento. |
-| `PATCH` | `/cargos/:id/estado` | ADMIN o FUNCIONARIO | Activa o desactiva un cargo. |
-| `POST` | `/tarifas/calcular` | ADMIN o FUNCIONARIO | Calcula una vista previa. |
-| `POST` | `/cotizaciones` | Según alcance | Calcula una cotización transitoria. |
-| `POST` | `/compras` | Según alcance | Crea una compra y sus cuotas. |
-| `GET` | `/compras/:id` | Autenticado | Obtiene el detalle de una compra. |
-| `GET` | `/compras/:id/estado` | Autenticado | Obtiene estado, pagado y saldo. |
-| `POST` | `/compras/:id/cuotas/:numero/pagar` | Según alcance | Registra el pago de una cuota. |
-| `GET` | `/pagos/:pagoId/comprobante` | Autenticado | Obtiene el comprobante JSON. |
-| `GET` | `/pagos/:pagoId/comprobante/pdf` | Autenticado | Descarga el comprobante PDF. |
-| `GET` | `/compras/:id/comprobantes` | Autenticado | Lista comprobantes de una compra. |
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/health` | Público |
+| `GET` | `/ping` | Público |
+| `POST` | `/auth/login` | Público |
+| `GET` | `/auth/me` | JWT |
+| `GET` | `/clientes` | JWT por rol y alcance |
+| `GET` | `/clientes/:id` | JWT por rol y alcance |
+| `GET` | `/clientes/:id/vehiculos` | JWT por rol y alcance |
+| `GET` | `/clientes/:id/compras` | JWT por rol y alcance |
+| `GET/POST` | `/tarifas` | `ADMIN` o `FUNCIONARIO` |
+| `PUT/PATCH` | `/tarifas/:id`, `/tarifas/:id/estado` | `ADMIN` o `FUNCIONARIO` |
+| `GET/POST` | `/cargos` | `ADMIN` o `FUNCIONARIO` |
+| `PUT/PATCH` | `/cargos/:id`, `/cargos/:id/estado` | `ADMIN` o `FUNCIONARIO` |
+| `POST` | `/tarifas/calcular` | `ADMIN` o `FUNCIONARIO` |
+| `POST` | `/cotizaciones` | Usuario dentro de su alcance |
+| `POST` | `/compras` | Usuario dentro de su alcance |
+| `GET` | `/compras/:id` | JWT por rol y alcance |
+| `GET` | `/compras/:id/estado` | JWT por rol y alcance |
+| `POST` | `/compras/:id/cuotas/:numero/pagar` | Usuario dentro de su alcance |
+| `GET` | `/pagos/:pagoId/comprobante` | JWT por rol y alcance |
+| `GET` | `/pagos/:pagoId/comprobante/pdf` | JWT por rol y alcance |
+| `GET` | `/compras/:id/comprobantes` | JWT por rol y alcance |
 
-La documentación específica de la API continúa en [`backend/README.md`](backend/README.md).
+La referencia detallada de rutas y cuerpos está en [`backend/README.md`](backend/README.md).
 
-## Pruebas y evidencias
+## Compilación y pruebas
 
-Desde `backend/`:
+Desde la raíz:
 
 ```bash
+npm run build
+npm test
+```
+
+Desde el backend:
+
+```bash
+cd backend
+npm run build
 npm test
 npm run verificar:evidencias
 ```
 
-Seguir [`docs/evidencias/GUIA_DEMOSTRACION.md`](docs/evidencias/GUIA_DEMOSTRACION.md). El resultado automático queda en `docs/evidencias/resultado-verificacion.md` y el PDF en `docs/evidencias/comprobante-ejemplo.pdf`.
+Desde la app móvil:
 
-## Limitaciones conocidas
+```bash
+cd mobile
+npm run build
+```
 
-- Parte del recorrido heredado de la Evaluación 2 conserva datos locales en `localStorage`; no forma parte del flujo persistente nuevo.
-- La cobertura móvil no fue ejecutada automáticamente en esta entrega y debe verificarse manualmente.
-- El CORS local admite únicamente `http://localhost:4200`; el acceso desde una red LAN requiere configurar el origen correspondiente.
-- Las rutas heredadas `/busqueda`, `/permiso/:patente`, `/pago/:permisoId`, `/comprobante/:pagoId` y `/historial` usan datos locales y no forman parte del flujo nuevo.
+Las evidencias y su guía están en:
+
+- [`docs/evidencias/GUIA_DEMOSTRACION.md`](docs/evidencias/GUIA_DEMOSTRACION.md)
+- [`docs/evidencias/resultado-verificacion.md`](docs/evidencias/resultado-verificacion.md)
+
+## Límites conocidos
+
+- Los pagos son demostrativos; no existe integración con proveedores bancarios reales.
+- Las rutas heredadas `/busqueda`, `/permiso/:patente`, `/pago/:permisoId`, `/comprobante/:pagoId` y `/historial` usan datos locales y no forman parte del flujo persistente principal.
+- CORS en el backend está configurado para desarrollo web local (`http://localhost:4200`). Para móviles físicas o red LAN debe configurarse el origen correspondiente.
+- El proyecto no incluye integración Capacitor ni publicación en stores.
+- No debes publicar credenciales reales ni el archivo `.env`.
+md).
+
+| Dónde | Comandos |
+|---|---|
+| Raíz | `npm run build`, `npm test` |
+| `backend/` | `npm run build`, `npm test`, `npm run verificar:evidencias` |
+| `mobile/` | `npm run build` |
+
+Evidencias: [guía de demostración](docs/evidencias/GUIA_DEMOSTRACION.md) y [resultado de la verificación](docs/evidencias/resultado-verificacion.md).
+
+## Límites conocidos
+
+- Las rutas antiguas `/busqueda`, `/permiso/:patente`, `/pago/:permisoId`, `/comprobante/:pagoId` y `/historial` usan `localStorage` y quedan fuera del flujo principal.
+- CORS solo permite `http://localhost:4200`. Para probar en un teléfono o en red local hay que agregar ese origen.
+- No incluye Capacitor ni publicación en tiendas.
